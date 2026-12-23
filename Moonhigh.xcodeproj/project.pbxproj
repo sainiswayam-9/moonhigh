@@ -1,0 +1,418 @@
+// !$*UTF8*$!
+{
+archiveVersion = 1;
+classes = {
+};
+objectVersion = 56;
+objects = {
+33BAB7513DFDC7D6FE53A96B = {
+isa = "PBXFileReference";
+lastKnownFileType = "folder.assetcatalog";
+path = "Assets.xcassets";
+sourceTree = "<group>";
+};
+D2A56822D59DF545074819DB = {
+isa = "PBXBuildFile";
+fileRef = "33BAB7513DFDC7D6FE53A96B";
+};
+91113FB851878736F6B0DA15 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Book.swift";
+sourceTree = "<group>";
+};
+2BC2F0E32BBF12F86A65CE71 = {
+isa = "PBXBuildFile";
+fileRef = "91113FB851878736F6B0DA15";
+};
+BF62FCDFACBD2E3C814B9CC4 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Editors.swift";
+sourceTree = "<group>";
+};
+EEA9225BCC3B54BF90B1F70E = {
+isa = "PBXBuildFile";
+fileRef = "BF62FCDFACBD2E3C814B9CC4";
+};
+C6F87DCD4DD0A898FC0C4895 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Home.swift";
+sourceTree = "<group>";
+};
+BC9983DAFDBC35B826FDB080 = {
+isa = "PBXBuildFile";
+fileRef = "C6F87DCD4DD0A898FC0C4895";
+};
+6A92FABE94E7C605532CF55A = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "Reminders.swift";
+sourceTree = "<group>";
+};
+C465701CC6EC383034004E74 = {
+isa = "PBXBuildFile";
+fileRef = "6A92FABE94E7C605532CF55A";
+};
+B428AA3C7B29D1E5714B1365 = {
+isa = "PBXGroup";
+path = "Moonhigh";
+children = ("33BAB7513DFDC7D6FE53A96B","91113FB851878736F6B0DA15","BF62FCDFACBD2E3C814B9CC4","C6F87DCD4DD0A898FC0C4895","6A92FABE94E7C605532CF55A",);
+sourceTree = "<group>";
+};
+03108D9D8F54AA734DF8024C = {
+isa = "PBXFileReference";
+explicitFileType = "wrapper.application";
+path = "Moonhigh.app";
+sourceTree = "BUILT_PRODUCTS_DIR";
+};
+27341FFB09CDDB99EC07A052 = {
+isa = "PBXSourcesBuildPhase";
+files = ("2BC2F0E32BBF12F86A65CE71","EEA9225BCC3B54BF90B1F70E","BC9983DAFDBC35B826FDB080","C465701CC6EC383034004E74",);
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+982A0CA128D2CE302E215809 = {
+isa = "PBXFrameworksBuildPhase";
+files = ();
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+855FB82FA5DE6ADE11C16966 = {
+isa = "PBXResourcesBuildPhase";
+files = ("D2A56822D59DF545074819DB",);
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+2A9DFEAF8C1C3A09178147D5 = {
+isa = "XCBuildConfiguration";
+name = "Debug";
+buildSettings = {
+GENERATE_INFOPLIST_FILE = "YES";
+PRODUCT_NAME = "$(TARGET_NAME)";
+PRODUCT_BUNDLE_IDENTIFIER = "app.moonhigh.personal";
+CODE_SIGN_STYLE = "Automatic";
+CURRENT_PROJECT_VERSION = "1";
+MARKETING_VERSION = "1.0";
+TARGETED_DEVICE_FAMILY = "1";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+SUPPORTS_MACCATALYST = "NO";
+INFOPLIST_KEY_UILaunchScreen_Generation = "YES";
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES";
+INFOPLIST_KEY_UIUserInterfaceStyle = "Dark";
+INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait";
+ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+ENABLE_TESTABILITY = "YES";
+SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+DEBUG_INFORMATION_FORMAT = "dwarf";
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+};
+};
+8512B1618AD7329F45CD4912 = {
+isa = "XCBuildConfiguration";
+name = "Release";
+buildSettings = {
+GENERATE_INFOPLIST_FILE = "YES";
+PRODUCT_NAME = "$(TARGET_NAME)";
+PRODUCT_BUNDLE_IDENTIFIER = "app.moonhigh.personal";
+CODE_SIGN_STYLE = "Automatic";
+CURRENT_PROJECT_VERSION = "1";
+MARKETING_VERSION = "1.0";
+TARGETED_DEVICE_FAMILY = "1";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+SUPPORTS_MACCATALYST = "NO";
+INFOPLIST_KEY_UILaunchScreen_Generation = "YES";
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES";
+INFOPLIST_KEY_UIUserInterfaceStyle = "Dark";
+INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait";
+ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+};
+};
+2D2DBD0CC76B5858CA69424D = {
+isa = "XCConfigurationList";
+buildConfigurations = ("2A9DFEAF8C1C3A09178147D5","8512B1618AD7329F45CD4912",);
+defaultConfigurationName = "Release";
+defaultConfigurationIsVisible = 0;
+};
+B2440EA2EC0CD2C85CB9DD78 = {
+isa = "PBXNativeTarget";
+name = "Moonhigh";
+productName = "Moonhigh";
+productReference = "03108D9D8F54AA734DF8024C";
+productType = "com.apple.product-type.application";
+buildConfigurationList = "2D2DBD0CC76B5858CA69424D";
+buildPhases = ("27341FFB09CDDB99EC07A052","982A0CA128D2CE302E215809","855FB82FA5DE6ADE11C16966",);
+dependencies = ();
+buildRules = ();
+};
+10A254187063C67AA0C75042 = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "BookTests.swift";
+sourceTree = "<group>";
+};
+8CB3C952C484AA0EBFDB2592 = {
+isa = "PBXBuildFile";
+fileRef = "10A254187063C67AA0C75042";
+};
+CDFCF5F96EB56CFF502E440B = {
+isa = "PBXGroup";
+path = "Tests";
+children = ("10A254187063C67AA0C75042",);
+sourceTree = "<group>";
+};
+54A28FADA969F235AA4C82B8 = {
+isa = "PBXFileReference";
+explicitFileType = "wrapper.cfbundle";
+path = "MoonhighTests.xctest";
+sourceTree = "BUILT_PRODUCTS_DIR";
+};
+A790164CB8574E4671DA3A43 = {
+isa = "PBXSourcesBuildPhase";
+files = ("8CB3C952C484AA0EBFDB2592",);
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+A2C519449F7E7C0DAE44F5E3 = {
+isa = "PBXFrameworksBuildPhase";
+files = ();
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+7B3FA2BBF332EA4530693725 = {
+isa = "PBXResourcesBuildPhase";
+files = ();
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+74F2AE6E44E1F23555CDB233 = {
+isa = "PBXContainerItemProxy";
+containerPortal = "DC76E9F0C0006E8F919E0C51";
+proxyType = 1;
+remoteGlobalIDString = "B2440EA2EC0CD2C85CB9DD78";
+remoteInfo = "Moonhigh";
+};
+A86941FFC141F6A6B7061F41 = {
+isa = "PBXTargetDependency";
+target = "B2440EA2EC0CD2C85CB9DD78";
+targetProxy = "74F2AE6E44E1F23555CDB233";
+};
+8304E004C1A7CA5F27546A18 = {
+isa = "XCBuildConfiguration";
+name = "Debug";
+buildSettings = {
+GENERATE_INFOPLIST_FILE = "YES";
+PRODUCT_NAME = "$(TARGET_NAME)";
+PRODUCT_BUNDLE_IDENTIFIER = "app.moonhigh.personal.MoonhighTests";
+CODE_SIGN_STYLE = "Automatic";
+CURRENT_PROJECT_VERSION = "1";
+MARKETING_VERSION = "1.0";
+TARGETED_DEVICE_FAMILY = "1";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+SUPPORTS_MACCATALYST = "NO";
+TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Moonhigh.app/Moonhigh";
+BUNDLE_LOADER = "$(TEST_HOST)";
+ENABLE_TESTABILITY = "YES";
+SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+DEBUG_INFORMATION_FORMAT = "dwarf";
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+};
+};
+44D12AD8A17EF77427E056AE = {
+isa = "XCBuildConfiguration";
+name = "Release";
+buildSettings = {
+GENERATE_INFOPLIST_FILE = "YES";
+PRODUCT_NAME = "$(TARGET_NAME)";
+PRODUCT_BUNDLE_IDENTIFIER = "app.moonhigh.personal.MoonhighTests";
+CODE_SIGN_STYLE = "Automatic";
+CURRENT_PROJECT_VERSION = "1";
+MARKETING_VERSION = "1.0";
+TARGETED_DEVICE_FAMILY = "1";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+SUPPORTS_MACCATALYST = "NO";
+TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Moonhigh.app/Moonhigh";
+BUNDLE_LOADER = "$(TEST_HOST)";
+};
+};
+20EF1D49D48B546B5E918F39 = {
+isa = "XCConfigurationList";
+buildConfigurations = ("8304E004C1A7CA5F27546A18","44D12AD8A17EF77427E056AE",);
+defaultConfigurationName = "Release";
+defaultConfigurationIsVisible = 0;
+};
+366734A0EB2FD39A8439C38C = {
+isa = "PBXNativeTarget";
+name = "MoonhighTests";
+productName = "MoonhighTests";
+productReference = "54A28FADA969F235AA4C82B8";
+productType = "com.apple.product-type.bundle.unit-test";
+buildConfigurationList = "20EF1D49D48B546B5E918F39";
+buildPhases = ("A790164CB8574E4671DA3A43","A2C519449F7E7C0DAE44F5E3","7B3FA2BBF332EA4530693725",);
+dependencies = ("A86941FFC141F6A6B7061F41",);
+buildRules = ();
+};
+AAF1C158AD6487FE338574BC = {
+isa = "PBXFileReference";
+lastKnownFileType = "sourcecode.swift";
+path = "FlowTests.swift";
+sourceTree = "<group>";
+};
+A605D8E7D42CE01B95D2E98B = {
+isa = "PBXBuildFile";
+fileRef = "AAF1C158AD6487FE338574BC";
+};
+AE72CA5938FCAE93E590DB68 = {
+isa = "PBXGroup";
+path = "UITests";
+children = ("AAF1C158AD6487FE338574BC",);
+sourceTree = "<group>";
+};
+FD944D7BFB556AA81F058E61 = {
+isa = "PBXFileReference";
+explicitFileType = "wrapper.cfbundle";
+path = "MoonhighUITests.xctest";
+sourceTree = "BUILT_PRODUCTS_DIR";
+};
+C71693AE537AEF1A92DB5C4B = {
+isa = "PBXSourcesBuildPhase";
+files = ("A605D8E7D42CE01B95D2E98B",);
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+AD08587EE844C9C70E122A90 = {
+isa = "PBXFrameworksBuildPhase";
+files = ();
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+2DBDFAFFD07A6CA9724DB458 = {
+isa = "PBXResourcesBuildPhase";
+files = ();
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+975A71D6059E073D9EE85A98 = {
+isa = "PBXContainerItemProxy";
+containerPortal = "DC76E9F0C0006E8F919E0C51";
+proxyType = 1;
+remoteGlobalIDString = "B2440EA2EC0CD2C85CB9DD78";
+remoteInfo = "Moonhigh";
+};
+0BB4740F47206CB50D113499 = {
+isa = "PBXTargetDependency";
+target = "B2440EA2EC0CD2C85CB9DD78";
+targetProxy = "975A71D6059E073D9EE85A98";
+};
+31398FC207DD2695141C0CD3 = {
+isa = "XCBuildConfiguration";
+name = "Debug";
+buildSettings = {
+GENERATE_INFOPLIST_FILE = "YES";
+PRODUCT_NAME = "$(TARGET_NAME)";
+PRODUCT_BUNDLE_IDENTIFIER = "app.moonhigh.personal.MoonhighUITests";
+CODE_SIGN_STYLE = "Automatic";
+CURRENT_PROJECT_VERSION = "1";
+MARKETING_VERSION = "1.0";
+TARGETED_DEVICE_FAMILY = "1";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+SUPPORTS_MACCATALYST = "NO";
+TEST_TARGET_NAME = "Moonhigh";
+ENABLE_TESTABILITY = "YES";
+SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+DEBUG_INFORMATION_FORMAT = "dwarf";
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+};
+};
+4835FA8950B5A4E0B0370352 = {
+isa = "XCBuildConfiguration";
+name = "Release";
+buildSettings = {
+GENERATE_INFOPLIST_FILE = "YES";
+PRODUCT_NAME = "$(TARGET_NAME)";
+PRODUCT_BUNDLE_IDENTIFIER = "app.moonhigh.personal.MoonhighUITests";
+CODE_SIGN_STYLE = "Automatic";
+CURRENT_PROJECT_VERSION = "1";
+MARKETING_VERSION = "1.0";
+TARGETED_DEVICE_FAMILY = "1";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+SUPPORTS_MACCATALYST = "NO";
+TEST_TARGET_NAME = "Moonhigh";
+};
+};
+E02DCAB3461E17DD45AC1217 = {
+isa = "XCConfigurationList";
+buildConfigurations = ("31398FC207DD2695141C0CD3","4835FA8950B5A4E0B0370352",);
+defaultConfigurationName = "Release";
+defaultConfigurationIsVisible = 0;
+};
+BB3EB7D21CCE0049E332E5C4 = {
+isa = "PBXNativeTarget";
+name = "MoonhighUITests";
+productName = "MoonhighUITests";
+productReference = "FD944D7BFB556AA81F058E61";
+productType = "com.apple.product-type.bundle.ui-testing";
+buildConfigurationList = "E02DCAB3461E17DD45AC1217";
+buildPhases = ("C71693AE537AEF1A92DB5C4B","AD08587EE844C9C70E122A90","2DBDFAFFD07A6CA9724DB458",);
+dependencies = ("0BB4740F47206CB50D113499",);
+buildRules = ();
+};
+96DD8D96902E9C5AF3B96B1E = {
+isa = "PBXGroup";
+name = "Products";
+children = ("03108D9D8F54AA734DF8024C","54A28FADA969F235AA4C82B8","FD944D7BFB556AA81F058E61",);
+sourceTree = "<group>";
+};
+B28B7AF69320201D1CF206EB = {
+isa = "PBXGroup";
+children = ("B428AA3C7B29D1E5714B1365","CDFCF5F96EB56CFF502E440B","AE72CA5938FCAE93E590DB68","96DD8D96902E9C5AF3B96B1E",);
+sourceTree = "<group>";
+};
+89E1FD6268CC0F221A2BE178 = {
+isa = "XCBuildConfiguration";
+name = "Debug";
+buildSettings = {
+SDKROOT = "iphoneos";
+SWIFT_VERSION = "5.0";
+IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+CLANG_ENABLE_MODULES = "YES";
+CLANG_ENABLE_OBJC_ARC = "YES";
+ENABLE_TESTABILITY = "YES";
+SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+DEBUG_INFORMATION_FORMAT = "dwarf";
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+};
+};
+E6DE6C99132752C914FEF632 = {
+isa = "XCBuildConfiguration";
+name = "Release";
+buildSettings = {
+SDKROOT = "iphoneos";
+SWIFT_VERSION = "5.0";
+IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+CLANG_ENABLE_MODULES = "YES";
+CLANG_ENABLE_OBJC_ARC = "YES";
+};
+};
+F8C70E4123C9AE82C42562CC = {
+isa = "XCConfigurationList";
+buildConfigurations = ("89E1FD6268CC0F221A2BE178","E6DE6C99132752C914FEF632",);
+defaultConfigurationName = "Release";
+defaultConfigurationIsVisible = 0;
+};
+DC76E9F0C0006E8F919E0C51 = {
+isa = "PBXProject";
+mainGroup = "B28B7AF69320201D1CF206EB";
+productRefGroup = "96DD8D96902E9C5AF3B96B1E";
+targets = ("B2440EA2EC0CD2C85CB9DD78","366734A0EB2FD39A8439C38C","BB3EB7D21CCE0049E332E5C4",);
+buildConfigurationList = "F8C70E4123C9AE82C42562CC";
+compatibilityVersion = "Xcode 14.0";
+developmentRegion = "en";
+knownRegions = ("en","Base",);
+projectDirPath = "";
+projectRoot = "";
+};
+};
+rootObject = "DC76E9F0C0006E8F919E0C51";
+}
