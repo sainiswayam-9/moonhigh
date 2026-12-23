@@ -10,6 +10,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Parse app and test sources
+        run: swiftc -frontend -parse Moonhigh/*.swift Tests/*.swift UITests/*.swift
       - name: Exercise the production model without UIKit
         run: |
           sed '/^import Combine/d; /^@MainActor final class Library/,$d' Moonhigh/Book.swift > /tmp/Book.swift

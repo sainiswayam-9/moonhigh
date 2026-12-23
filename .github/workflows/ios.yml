@@ -1,10 +1,13 @@
 name: iPhone tests
 on: [push, workflow_dispatch]
+concurrency:
+  group: simulator-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
