@@ -147,6 +147,24 @@ struct Home: View {
             }
             Spacer()
         }.glass()
+        if date == today && !library.book.unfinished(before: date).isEmpty {
+            DisclosureGroup("Still open • \(library.book.unfinished(before: date).count)") {
+                ForEach(library.book.unfinished(before: date)) { old in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(old.title)
+                            Text(old.start).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Move to today") {
+                            var task = old
+                            task.start = date.key
+                            library.change { $0.save(task) }
+                        }.font(.subheadline)
+                    }.padding(.vertical, 8)
+                }
+            }.glass()
+        }
         ForEach([false,true], id: \.self) { daily in
             let group = tasks.filter { $0.daily == daily }
             if !group.isEmpty {

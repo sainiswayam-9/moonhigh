@@ -20,6 +20,16 @@ final class BookTests: XCTestCase {
         b.todos.removeAll()
         XCTAssertTrue(b.plans(now: day).isEmpty)
     }
+    func testUnfinished() {
+        var b = Book()
+        var old = Todo(title: "Follow up", start: day.offset(-1).key)
+        b.save(old)
+        b.save(Todo(title: "Routine", start: old.start, daily: true))
+        XCTAssertEqual(b.unfinished(before: day),[old])
+        old.toggle(day.offset(-1))
+        b.save(old)
+        XCTAssertTrue(b.unfinished(before: day).isEmpty)
+    }
     func testJournalSearchAndTimestamps() {
         var b = Book()
         var e = Entry(body: "Read", kind: .learning)

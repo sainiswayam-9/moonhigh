@@ -67,6 +67,10 @@ struct Book: Codable, Equatable {
     func list(_ date: Date) -> [Todo] {
         todos.filter { $0.occurs(date) }.sorted { ($0.minute ?? 1440) < ($1.minute ?? 1440) }
     }
+    func unfinished(before date: Date) -> [Todo] {
+        todos.filter { !$0.daily && $0.start < date.key && !$0.checked.contains($0.start) }
+            .sorted { $0.start > $1.start }
+    }
     func notes(_ date: Date, query: String) -> [Entry] {
         entries.filter {
             query.isEmpty ? $0.page == date.key :
@@ -98,8 +102,10 @@ struct Book: Codable, Equatable {
                 if task.start > now.key {
                     let parts = task.start.split(separator: "-").compactMap { Int($0) }
                     guard parts.count == 3, let start = Calendar(identifier: .gregorian).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { continue }
-                    day = start.offset(n)
-                } else { day = now.offset(n) }
+                    firstDay = start
+            } else { firstDay = now }
+            for n in 0..<(task.daily ? 60 : 1) {
+                let day = firstDay.offset(n)
                 guard task.occurs(day), !task.checked.contains(day.key), day.at(minute) > now else { continue }
                 let title = privateAlerts ? "Moonhigh" : task.title
                 let detail = privateAlerts || task.message.isEmpty ? "time for a task on your list." : task.message
