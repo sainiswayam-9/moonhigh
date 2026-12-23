@@ -97,12 +97,11 @@ struct Book: Codable, Equatable {
         let greeting = name.isEmpty ? "" : "\(name), "
         for task in todos {
             guard let minute = task.minute else { continue }
-            for n in 0..<(task.daily ? 60 : 1) {
-                let day: Date
-                if task.start > now.key {
-                    let parts = task.start.split(separator: "-").compactMap { Int($0) }
-                    guard parts.count == 3, let start = Calendar(identifier: .gregorian).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { continue }
-                    firstDay = start
+            let firstDay: Date
+            if task.start > now.key {
+                let parts = task.start.split(separator: "-").compactMap { Int($0) }
+                guard parts.count == 3, let start = Calendar(identifier: .gregorian).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { continue }
+                firstDay = start
             } else { firstDay = now }
             for n in 0..<(task.daily ? 60 : 1) {
                 let day = firstDay.offset(n)
