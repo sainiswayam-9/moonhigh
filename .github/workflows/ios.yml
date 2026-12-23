@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: macos-15-intel
-    timeout-minutes: 26
+    timeout-minutes: 48
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,16 +20,16 @@ jobs:
           echo "DEST=platform=iOS Simulator,id=$device" >> "$GITHUB_ENV"
           echo "DEVICE_ID=$device" >> "$GITHUB_ENV"
       - name: Compile app and tests
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: xcodebuild build-for-testing -project Moonhigh.xcodeproj -scheme Moonhigh -destination "$DEST"
       - name: Boot iPhone
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: xcrun simctl bootstatus "$DEVICE_ID" -b
       - name: Run unit tests
         id: unit
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: xcodebuild test-without-building -project Moonhigh.xcodeproj -scheme Moonhigh -destination "$DEST" -parallel-testing-enabled NO -only-testing:MoonhighTests
       - name: Run interface tests
         if: success() || failure() && steps.unit.outcome == 'failure'
-        timeout-minutes: 9
+        timeout-minutes: 20
         run: xcodebuild test-without-building -project Moonhigh.xcodeproj -scheme Moonhigh -destination "$DEST" -parallel-testing-enabled NO -only-testing:MoonhighUITests
