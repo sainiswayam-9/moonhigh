@@ -1,0 +1,17 @@
+name: Swift model checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise the production model without UIKit
+        run: |
+          sed '/^import Combine/d; /^@MainActor final class Library/,$d' Moonhigh/Book.swift > /tmp/Book.swift
+          swiftc /tmp/Book.swift Checks/main.swift -o /tmp/test-model
+          /tmp/test-model
