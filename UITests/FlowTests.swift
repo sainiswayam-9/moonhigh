@@ -17,7 +17,8 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["Save"].isEnabled)
         app.textFields["Task name"].tap()
         app.textFields["Task name"].typeText("Read")
-        app.switches["Repeat every day"].switches.firstMatch.tap()
+        let daily = app.switches["Repeat every day"].firstMatch
+        daily.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).tap()
         tap("Save")
         tap("Complete Read")
         tap("Undo Read")
@@ -68,6 +69,17 @@ final class FlowTests: XCTestCase {
         tap("Delete entry")
         tap("Delete")
         XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 4))
+    }
+    func testForegroundDelivery() {
+        tap("Settings")
+        let send = app.buttons["Send test in 5 seconds"]
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        if !send.isHittable { app.swipeUp() }
+        send.tap()
+        let spring = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = spring.alerts.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        XCTAssertTrue(app.staticTexts["Test received by Moonhigh."].waitForExistence(timeout: 15))
     }
     func testSettings() {
         tap("Settings")

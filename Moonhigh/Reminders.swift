@@ -29,6 +29,11 @@ struct Shortcuts: AppShortcutsProvider {
 final class Delivery: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if notification.request.identifier == "test" {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .init("MoonhighTestDelivery"), object: nil)
+            }
+        }
         completionHandler([.banner,.list,.sound])
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,

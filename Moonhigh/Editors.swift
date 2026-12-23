@@ -140,6 +140,9 @@ struct Preferences: View {
                 }
                 if let error = library.problem { Text(error).foregroundStyle(.orange) }
             }.navigationTitle("Settings")
+                .onReceive(NotificationCenter.default.publisher(for: .init("MoonhighTestDelivery"))) { _ in
+                    alerts.feedback = "Test received by Moonhigh."
+                }
                 .toolbar { Button("Done") { dismiss() } }
         }
     }
