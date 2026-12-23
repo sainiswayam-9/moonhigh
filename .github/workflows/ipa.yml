@@ -27,7 +27,7 @@ jobs:
           set -eo pipefail
           app=Payload/Moonhigh.app
           test -x "$app/Moonhigh"
-          lipo -verify_arch arm64 "$app/Moonhigh"
+          lipo "$app/Moonhigh" -verify_arch arm64
           test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
           test -d "$app/Metadata.appintents"
           zip -qry Moonhigh.ipa Payload
