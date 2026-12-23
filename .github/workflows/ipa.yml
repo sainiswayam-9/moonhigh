@@ -1,0 +1,41 @@
+name: Moonhigh iPhone package
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ipa.yml'
+      - 'Moonhigh/**'
+      - 'Moonhigh.xcodeproj/**'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build unsigned iPhone app
+        run: |
+          set -eo pipefail
+          xcodebuild -project Moonhigh.xcodeproj -scheme Moonhigh -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/build/Build/Products/Release-iphoneos/Moonhigh.app" Payload/
+      - name: Validate and package
+        run: |
+          set -eo pipefail
+          app=Payload/Moonhigh.app
+          test -x "$app/Moonhigh"
+          lipo -verify_arch arm64 "$app/Moonhigh"
+          test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
+          test -d "$app/Metadata.appintents"
+          zip -qry Moonhigh.ipa Payload
+          unzip -t Moonhigh.ipa
+          shasum -a 256 Moonhigh.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moonhigh-unsigned
+          path: Moonhigh.ipa
+          if-no-files-found: error
+          retention-days: 30
