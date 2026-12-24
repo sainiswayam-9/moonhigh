@@ -1,5 +1,41 @@
 import Foundation
 import Combine
+struct Folder: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var name: String
+}
+struct Media: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var name: String
+    var path: String { id.uuidString + "." + (name as NSString).pathExtension }
+}
+struct Memo: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var folder: UUID?
+    var title = ""
+    var body = ""
+    var files = [Media]()
+    var created = Date.now
+    var updated = Date.now
+    var label: String { title.isEmpty ? (body.isEmpty ? files.first?.name ?? "Untitled" : String(body.prefix(48))) : title }
+}
+struct Shelf: Codable,Equatable {
+    var folders = [Folder]()
+    var notes = [Memo]()
+    mutating func removeFolder(_ id: UUID) {
+        folders.removeAll { $0.id == id }
+        for i in notes.indices where notes[i].folder == id { notes[i].folder = nil }
+    }
+    mutating func save(_ note: Memo) {
+        notes.removeAll { $0.id == note.id }
+        notes.insert(note,at:0)
+    }
+    func matching(_ folder: UUID?,_ query:String) -> [Memo] {
+        notes.filter { n in
+            (folder == nil || n.folder == folder) && (query.isEmpty || ([n.title,n.body]+n.files.map(\.name)).contains { $0.localizedCaseInsensitiveContains(query) })
+        }
+    }
+}
 
 extension Date {
     var day: Date { Calendar.current.startOfDay(for: self) }
@@ -59,6 +95,7 @@ struct AlertPlan: Equatable {
 }
 
 struct Book: Codable, Equatable {
+    var notebook: Shelf?
     var todos = [Todo]()
     var entries = [Entry]()
     var name = ""

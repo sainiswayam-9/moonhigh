@@ -37,7 +37,8 @@ struct Home: View {
     @Environment(\.scenePhase) var phase
     @State private var date = Date.now.day
     @State private var today = Date.now.day
-    @State private var journal = false
+    @State private var section = 0
+    var journal: Bool { section == 1 }
     @State private var query = ""
     @State private var panel: Panel?
     var tasks: [Todo] { library.book.list(date) }
@@ -51,18 +52,23 @@ struct Home: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    Picker("Section", selection: $journal) {
-                        Text("Tasks").tag(false)
-                        Text("Journal").tag(true)
+                    Picker("Section", selection: $section) {
+                        Text("Tasks").tag(0)
+                        Text("Journal").tag(1)
+                        Text("Notes").tag(2)
                     }.pickerStyle(.segmented)
-                    if journal { pages } else { checklist }
+                    if section == 2 { Notebook() } else if journal { pages } else { checklist }
                 }.padding(18)
             }.scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) {
                 Button {
+                    if section == 2 {
+                        NotificationCenter.default.post(name: .init("NewMemo"), object: nil)
+                        return
+                    }
                     panel = journal ? .note(Entry(page: date.key)) : .task(Todo(start: date.key))
                 } label: {
-                    Label(journal ? "New entry" : "Add task", systemImage: "plus")
+                    Label(section == 2 ? "New note" : journal ? "New entry" : "Add task", systemImage: "plus")
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 16)
                         .background(lilac, in: Capsule()).foregroundStyle(.black)
                 }.padding(.horizontal, 22).padding(.vertical, 8)
@@ -91,7 +97,7 @@ struct Home: View {
         today = Date.now.day
         if let route = library.route {
             date = route.day
-            journal = library.journalRoute
+            section = library.journalRoute ? 1 : 0
             query = ""
             library.route = nil
         }
@@ -107,11 +113,16 @@ struct Home: View {
                 }.accessibilityLabel("Settings")
             }
             HStack {
+                VStack(alignment: .leading) {
                 Text(date == today ? "Today" : date.formatted(.dateTime.weekday(.wide))).font(.largeTitle.bold())
-                Spacer()
                 DatePicker("Choose date", selection: $date, displayedComponents: .date).labelsHidden()
                     .onChange(of: date) { query = "" }
             }
+                Spacer()
+                Moon()
+            }
+            WeatherRow()
+            if section != 2 {
             HStack(spacing: 4) {
                 ForEach(-3...3, id: \.self) { index in
                     let d = date.offset(index)
@@ -128,6 +139,7 @@ struct Home: View {
                 }
             }
         }
+    }
     }
     @ViewBuilder var checklist: some View {
         if tasks.contains(where: { $0.minute != nil }) && alerts.status != .authorized {

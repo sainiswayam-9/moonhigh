@@ -21,6 +21,7 @@ final class FlowTests: XCTestCase {
         daily.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).tap()
         tap("Save")
         tap("Complete Read")
+        capture("Today")
         tap("Undo Read")
         tap("Complete Read")
         tap("day1")
@@ -57,6 +58,7 @@ final class FlowTests: XCTestCase {
         app.launchArguments = ["-sandboxUI"]
         app.launch()
         tap("Journal")
+        capture("Journal")
         tap("First idea")
         app.textViews.firstMatch.tap()
         app.textViews.firstMatch.typeText(" today")
@@ -88,5 +90,55 @@ final class FlowTests: XCTestCase {
         tap("Done")
         tap("Settings")
         XCTAssertEqual(app.textFields.firstMatch.value as? String, "Alex")
+    }
+}
+
+extension FlowTests {
+    func capture(_ name:String) {
+        let image = XCTAttachment(screenshot:XCUIScreen.main.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+    func testFolders() {
+        tap("Notes")
+        tap("New folder")
+        let field = app.alerts.textFields.firstMatch
+        field.tap()
+        field.typeText("Work")
+        tap("Save")
+        tap("New note")
+        app.textFields["Note title"].tap()
+        app.textFields["Note title"].typeText("Monday meeting")
+        app.textViews.firstMatch.tap()
+        app.textViews.firstMatch.typeText("Share the launch plan")
+        tap("Save")
+        app.terminate()
+        app.launchArguments = ["-sandboxUI"]
+        app.launch()
+        tap("Notes")
+        tap("Work")
+        XCTAssertTrue(app.buttons["Monday meeting"].waitForExistence(timeout:6))
+        capture("Folders")
+        tap("Monday meeting")
+        XCTAssertTrue(app.buttons["Record audio"].waitForExistence(timeout:5))
+        capture("Attachments")
+        tap("Delete note")
+        tap("Delete")
+        XCTAssertTrue(app.buttons["Monday meeting"].waitForNonExistence(timeout:6))
+    }
+    func testWeatherAndReminder() {
+        tap("Weather")
+        XCTAssertTrue(app.buttons["Use my location"].waitForExistence(timeout:5))
+        capture("Weather")
+        tap("Done")
+        tap("Add task")
+        let toggle = app.switches["Remind me"].firstMatch
+        let point = toggle.coordinate(withNormalizedOffset:CGVector(dx:0.9,dy:0.5))
+        point.tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout:5))
+        capture("Reminder")
+        point.tap()
+        tap("Cancel")
     }
 }

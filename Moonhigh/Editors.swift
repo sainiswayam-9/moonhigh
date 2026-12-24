@@ -18,7 +18,7 @@ struct TaskEditor: View {
                     else if task.daily { Text("Edits apply to the entire routine.").font(.footnote) }
                 } header: { Text(date.formatted(date: .long, time: .omitted)) }
                 Section {
-                    Toggle("Remind me", isOn: Binding(get: { task.minute != nil }, set: { task.minute = $0 ? (Date.now.minute + 30) % 1440 : nil }))
+                    Toggle("Remind me", isOn: Binding(get: { task.minute != nil }, set: { task.minute = $0 ? (date.day == Date.now.day ? min(1439, Date.now.minute + 30) : 540) : nil }))
                     if let minute = task.minute {
                         DatePicker("Time", selection: Binding(get: { date.at(minute) }, set: { task.minute = $0.minute }), displayedComponents: .hourAndMinute)
                         TextField("Custom reminder message", text: $task.message, axis: .vertical)

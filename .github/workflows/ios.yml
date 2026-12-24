@@ -32,4 +32,12 @@ jobs:
       - name: Run interface tests
         if: success() || failure() && steps.unit.outcome == 'failure'
         timeout-minutes: 20
-        run: xcodebuild test-without-building -project Moonhigh.xcodeproj -scheme Moonhigh -destination "$DEST" -parallel-testing-enabled NO -only-testing:MoonhighUITests
+        run: xcodebuild test-without-building -project Moonhigh.xcodeproj -scheme Moonhigh -destination "$DEST" -parallel-testing-enabled NO -only-testing:MoonhighUITests -resultBundlePath "$RUNNER_TEMP/UI.xcresult"
+      - name: Export simulator screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/UI.xcresult" --output-path shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Moonhigh-screens
+          path: shots
