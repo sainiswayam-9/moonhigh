@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "^3.0.1",
+    "@vercel/queue": "^0.12.1",
+    "luxon": "^3.7.2",
+    "web-push": "^4.0.0"
+  }
+}

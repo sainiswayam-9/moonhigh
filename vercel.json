@@ -1,0 +1,1 @@
+{"functions":{"api/deliver.js":{"experimentalTriggers":[{"type":"queue/v2beta","topic":"moonhigh-reminders"}]}}}
