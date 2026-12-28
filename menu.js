@@ -118,13 +118,7 @@ $('#reminders').onclick=()=>{
  form.innerHTML='<div class=row><h2>Reminders</h2><button type=button id=doneMenu>Done</button></div><div style="display:grid;gap:12px;margin-top:20px"><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmAdd>+ Add reminder</button><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmJournal>+ Daily Journal · '+esc(db.evening||'Set time')+'</button></div>'+tasks.map((t,i)=>'<button type=button class=note data-alarm="'+i+'"><small>'+esc(t.daily?'Daily from '+t.date:t.date)+' · '+esc(t.at)+'</small>'+esc(t.title)+'</button>').join('')
  form.onsubmit=e=>e.preventDefault()
  $('#doneMenu').onclick=()=>dialog.close()
- $('#alarmJournal').onclick=()=>{dialog.close()
- openForm('Daily Journal',`<label style="display:block;margin:24px 0 18px;color:#e4dafa">Remind me every day at
- <input aria-label="Daily reminder time" type=time required name=evening value="${esc(db.evening||'21:00')}" style="display:block;box-sizing:border-box;width:100%;min-width:0;min-height:78px;margin-top:10px;padding:14px;border-radius:20px;text-align:center;font:500 30px system-ui;background:linear-gradient(120deg,#c39aff33,#73cfff1c);border:1px solid #ffffff30;color:white"></label>
- ${db.evening?'<button id="journalOff" type="button" style="color:#ffbdd8">Turn off reminder</button>':''}`,v=>{db.evening=v.evening})
- form.querySelector('.primary').textContent='Save time'
- if($('#journalOff'))$('#journalOff').onclick=()=>{db.evening='';dialog.close();save();toast('Journal reminder off')}
- }
+ $('#alarmJournal').onclick=()=>{dialog.close();settings.click()}
  $('#alarmAdd').onclick=()=>{dialog.close();tab('tasks');edit();$('#remind').click()}
  form.querySelectorAll('[data-alarm]').forEach(b=>b.onclick=()=>{const t=tasks[b.dataset.alarm];dialog.close();tab('tasks');go(t.daily&&t.date<today()?today():t.date);edit(t)})
  dialog.showModal()
