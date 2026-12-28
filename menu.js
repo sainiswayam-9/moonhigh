@@ -115,7 +115,7 @@ function home(){tab('tasks');go(today());mark('home')}
 $('#home').onclick=home
 $('#reminders').onclick=()=>{
  const tasks=db.tasks.filter(t=>t.at&&(t.daily||(!t.done.includes(t.date)&&t.date>=today()))).sort((a,b)=>a.at.localeCompare(b.at))
- form.innerHTML='<div class=row><h2>Reminders</h2><button type=button id=doneMenu>Done</button></div><div style="display:grid;gap:12px;margin-top:20px"><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmAdd>+ Add reminder</button><button type=button class=note style="width:100%;height:56px;border-radius:18px;font-size:16px;text-align:center;margin:0;padding:0" id=alarmJournal>Daily Journal · '+esc(db.evening||'Set time')+'</button></div>'+tasks.map((t,i)=>'<button type=button class=note data-alarm="'+i+'"><small>'+esc(t.daily?'Daily from '+t.date:t.date)+' · '+esc(t.at)+'</small>'+esc(t.title)+'</button>').join('')
+ form.innerHTML='<div class=row><h2>Reminders</h2><button type=button id=doneMenu>Done</button></div><div style="display:grid;gap:12px;margin-top:20px"><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmAdd>+ Add reminder</button><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmJournal>+ Daily Journal · '+esc(db.evening||'Set time')+'</button></div>'+tasks.map((t,i)=>'<button type=button class=note data-alarm="'+i+'"><small>'+esc(t.daily?'Daily from '+t.date:t.date)+' · '+esc(t.at)+'</small>'+esc(t.title)+'</button>').join('')
  form.onsubmit=e=>e.preventDefault()
  $('#doneMenu').onclick=()=>dialog.close()
  $('#alarmJournal').onclick=()=>{dialog.close()
