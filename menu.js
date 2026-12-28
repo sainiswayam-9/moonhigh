@@ -32,6 +32,78 @@ nav.insertAdjacentHTML('beforeend','<button id=reminders>Reminders</button>')
 const holder=settings.parentNode;nav.append(settings);holder.remove();settings.append('Settings')
 const paths=['M3 10l9-7 9 7v11h-6v-8H9v8H3Z','M9 4H4v16h16V9M9 10l4 4 8-10','M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14','M4 3h16v12l-6 6H4ZM14 21v-6h6M8 8h8M8 12h4','M4 17h16l-2-4V9a6 6 0 0 0-12 0v4ZM10 20q2 3 4 0']
 paths.forEach((d,i)=>nav.children[i].insertAdjacentHTML('afterbegin',icon(d)))
+style.textContent+=`
+main header #brand svg{background:none;border:none;border-radius:0;padding:0;filter:drop-shadow(0 0 9px #c98bff55)}
+main header #brand{gap:10px}main header{gap:12px}
+#homeExtras{display:none}
+main.home{display:flex;flex-direction:column;min-height:100svh;padding-bottom:max(23px,env(safe-area-inset-bottom));gap:clamp(12px,2.3svh,26px);justify-content:space-between}
+main.home header,main.home #weather,main.home #week{margin:0}
+main.home #hero{display:flex;align-items:flex-start;justify-content:center;flex-direction:column;min-height:clamp(176px,26svh,292px);padding:clamp(16px,5vw,32px)}
+main.home #day{font-size:clamp(36px,11vw,62px);margin:8px 0 20px}
+main.home #count{font-size:14px}
+main.home #week button{padding-block:clamp(10px,1.6svh,18px)}
+main.home #weather:before{left:-16px}main.home #weather{padding:0 4px;min-height:clamp(78px,11svh,114px)}
+main.home #homeExtras{display:grid;gap:clamp(16px,2.8svh,30px)}
+#horizon{display:flex;position:relative;isolation:isolate;align-items:flex-start;justify-content:center;flex-direction:column;overflow:hidden;text-align:left;padding:20px;min-height:clamp(104px,15svh,150px);border-radius:25px;border:1px solid #ffddf933;background:linear-gradient(112deg,#342254dd,#59356c99 56%,#ff9d9a66);box-shadow:inset 0 1px #fff2}
+#horizon>svg{position:absolute;width:100%;height:100%;inset:0;z-index:-1}
+#horizon small{display:flex;gap:7px;align-items:center;color:#ffd2ed;font-size:11px;letter-spacing:1.6px;font-weight:650}
+#horizon small svg{width:16px;height:16px}
+#horizon b{font-size:clamp(17px,4.7vw,23px);margin-top:9px;max-width:72%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:white}
+#horizon span{color:#e5deff;font-size:13px;margin-top:3px}
+#fast{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#fast button{display:grid;place-items:center;gap:10px;background:linear-gradient(150deg,#ffffff15,#ffffff05);border-radius:22px;border:1px solid #ffffff20;padding:clamp(13px,2svh,22px) 2px;font-size:14px;font-weight:550}
+#fast button svg{color:#94f2eb}
+#fast button:nth-child(2) svg{color:#ffb8da}
+#fast button:last-child svg{color:#c8b1ff}
+#fast button:active,#horizon:active{background-color:#fff2}
+@media(max-height:720px){main.home{gap:10px}main.home #hero{min-height:156px}main.home #day{margin:3px 0 9px}#horizon{padding:14px}}
+`
+const extras=document.createElement('section')
+extras.id='homeExtras'
+extras.innerHTML=`<button id="horizon"><svg aria-hidden="true" viewBox="0 0 360 128" preserveAspectRatio="xMaxYMid slice">
+<defs>
+<radialGradient id="sunrise"><stop stop-color="#ffe0ac"/><stop offset=".42" stop-color="#ff939b" stop-opacity=".65"/><stop offset="1" stop-color="#ff899f" stop-opacity="0"/></radialGradient>
+<linearGradient id="mist"><stop stop-color="#34234e"/><stop offset="1" stop-color="#34234e" stop-opacity="0"/></linearGradient>
+</defs>
+<circle cx="293" cy="61" r="100" fill="url(#sunrise)"/><circle cx="293" cy="61" r="21" fill="#ffe8bd"/>
+<path d="M80 110L196 58 220 68 246 57 292 80 345 46 380 51V150H80" fill="#986097"/>
+<path d="M60 138L160 71 204 98 258 71 305 89 370 57V148" fill="#684987"/>
+<path d="M120 144L216 92 272 109 321 79 376 101V148" fill="#433561"/>
+<path d="M100 140Q222 100 256 118T370 90V140" fill="#252142"/>
+<path d="M238 22v10m-5-5h10M331 29v6m-3-3h6" stroke="#ffe5ee" stroke-linecap="round"/>
+<path fill="url(#mist)" d="M0 0H265V128H0z"/></svg>
+<small>${icon(paths[4])} <i style="font-style:normal" id="nextLabel"></i></small><b id="nextTitle"></b><span id="nextTime"></span></button>
+<div id="fast"><button id="quickTask">${icon('M12 4v16M4 12h16')}Add task</button><button id="quickJournal">${icon(paths[2])}Journal</button><button id="quickNote">${icon(paths[3])}New note</button></div>`
+main.append(extras)
+$('#quickTask').onclick=()=>{tab('tasks');edit()}
+$('#quickJournal').onclick=()=>{tab('journal');edit()}
+$('#quickNote').onclick=()=>{tab('files');$('#add').click()}
+$('#horizon').onclick=()=>$('#reminders').click()
+function refreshHome(){
+ const now=new Date(),date=today(),hh=now.toTimeString().slice(0,5)
+ const upcoming=[]
+ for(const t of db.tasks){
+  if(!t.at)continue
+  let d=t.date
+  if(t.daily){
+   if(d<date)d=date
+   if(d===date&&t.at<=hh)d=offset(d,1)
+   while(t.done.includes(d)||t.skip.includes(d))d=offset(d,1)
+  }
+  if(d<date||d===date&&t.at<=hh||t.done.includes(d)||t.skip.includes(d))continue
+  upcoming.push({d,at:t.at,title:db.private?'Task reminder':t.title})
+ }
+ if(db.evening)upcoming.push({d:db.evening<=hh?offset(date,1):date,at:db.evening,title:'Time to journal'})
+ const n=upcoming.sort((a,b)=>(a.d+a.at).localeCompare(b.d+b.at))[0]
+ $('#nextLabel').textContent=n?'UP NEXT':'REMINDERS'
+ $('#nextTitle').textContent=n?n.title:'No reminders yet'
+ $('#nextTime').textContent=n?((n.d===date?'Today':n.d===offset(date,1)?'Tomorrow':fmt(day(n.d),{month:'short',day:'numeric'}))+' · '+new Date(n.d+'T'+n.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})):'Set a reminder  →'
+}
+new MutationObserver(refreshHome).observe($('#count'),{childList:true})
+setInterval(refreshHome,30000)
+document.addEventListener('visibilitychange',refreshHome)
+refreshHome()
+
 let page='home'
 function mark(id){
  page=id;main.classList.toggle('home',id==='home');main.classList.toggle('notes',id==='files')
