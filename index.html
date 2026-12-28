@@ -95,12 +95,29 @@ let last=today();setInterval(()=>{let k=today(),m=new Date().toTimeString().slic
 const weather=document.createElement('button');weather.id='weather';$('nav').before(weather);
 let place=JSON.parse(localStorage.getItem('mh.place')||'null'),version=0;
 async function get(url){const r=await fetch(url,{signal:AbortSignal.timeout(12000),referrerPolicy:'no-referrer'});if(!r.ok)throw Error();return r.json()}
+function showSky(c,daily,label){
+ const k=c?.weather_code??2,daylight=c?!!c.is_day:new Date().getHours()>=6&&new Date().getHours()<18
+ const wet=k>=51, snow=(k>=71&&k<=77)||k===85||k===86
+ const tone=k>=95?'#c495ff':wet?'#5bcfff':daylight?'#ffa57d':'#a893ff'
+ const orb=daylight?'<circle cx="62" cy="38" r="24" fill="url(#wxLight)"/>':'<path d="M70 11A25 25 0 1 0 87 46A24 24 0 0 1 70 11" fill="url(#wxLight)"/>'
+ const cloud='<path d="M32 68a13 13 0 1 1 2-26 21 21 0 0 1 40 1 13 13 0 1 1 3 25Z" fill="url(#wxCloud)" stroke="#fff6" stroke-width=".8"/>'
+ const detail=k>=95?'<path d="M54 56h13l-10 12h8L44 86l6-14h-7Z" fill="#ffdf90"/>':snow?'<g fill="white"><circle cx="37" cy="75" r="2"/><circle cx="53" cy="80" r="2"/><circle cx="71" cy="74" r="2"/></g>':wet?'<path d="M39 72l-4 7m19-7-5 10m20-10-4 7" stroke="#81ecff" stroke-linecap="round" stroke-width="3"/>':k>=45?'<path d="M20 60h60M34 68h58M45 76h28" stroke="#edeaff" stroke-linecap="round" stroke-width="3"/>':''
+ const art=`<svg aria-hidden="true" viewBox="0 0 110 88"><defs>
+ <linearGradient id="wxLight" x2=".35" y2="1"><stop stop-color="#fffdeb"/><stop offset=".52" stop-color="${daylight?'#ffe896':'#ede4ff'}"/><stop offset="1" stop-color="${daylight?'#ff9158':'#b692ff'}"/></linearGradient>
+ <linearGradient id="wxCloud" x2=".32" y2="1"><stop stop-color="#ffffff"/><stop offset=".38" stop-color="${wet?'#cbd5ff':'#eee9ff'}"/><stop offset="1" stop-color="${wet?'#6572b9':'#9ca9ed'}"/></linearGradient></defs>
+ <path fill="#fff5de" d="M22 17q1 6 6 6-5 0-6 6-1-6-6-6 5 0 6-6M91 20l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
+ ${orb}${k>0?cloud:''}${detail}</svg>`
+ weather.style.setProperty('--tint',tone)
+ const range=daily?.temperature_2m_max?.[0]!=null&&daily?.temperature_2m_min?.[0]!=null?'↑ '+Math.round(daily.temperature_2m_max[0])+'°　↓ '+Math.round(daily.temperature_2m_min[0])+'°':''
+ const time=c?new Date(c.time*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''
+ weather.innerHTML=art+(c?`<strong>${Math.round(c.temperature_2m)}°<sup>C</sup></strong><span class="wxText"><small>${esc(place.name)} · ${time}</small><b>${label.replace(/^[☀☾☁] /,'')}</b>${range?'<small>'+range+'</small>':''}</span>`:'<span class="wxText"><b>Show local weather</b><small>Tap to use your location</small></span>')+'<span aria-hidden="true" class="wxArrow">›</span>'
+}
 async function update(){
- const v=++version;if(!place){weather.innerHTML='☁　<u>Show local weather</u>　›';return}
+ const v=++version;if(!place){showSky();return}
  weather.textContent='Updating weather · '+place.name;
- try{let {current:c}=await get('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:place.lat,longitude:place.lon,current:'temperature_2m,weather_code,is_day',timeformat:'unixtime'}));
+ try{let {current:c,daily}=await get('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:place.lat,longitude:place.lon,current:'temperature_2m,weather_code,is_day',daily:'temperature_2m_max,temperature_2m_min',forecast_days:1,timezone:'auto',timeformat:'unixtime'}));
  if(v!==version)return;let k=c.weather_code,label=k===0?(c.is_day?'☀ Clear':'☾ Clear'):k<=2?'Partly cloudy':k===3?'☁ Overcast':k<=48?'Fog':k<=57?'Drizzle':k<=67?'Rain':k<=77?'Snow':k<=82?'Showers':k<=86?'Snow showers':'Thunderstorms';
- weather.innerHTML='<strong>'+Math.round(c.temperature_2m)+'°C</strong>'+label+' · '+esc(place.name)+'<small>'+new Date(c.time*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small>'
+ showSky(c,daily,label)
  }catch{if(v===version)weather.textContent='Weather unavailable · '+place.name+' · Retry'}
 }
 let geoSequence=0,lastCheck=0;
@@ -271,6 +288,16 @@ dialog{background-color:#191933f5}nav{border-radius:32px;padding:5px;position:st
 #brand{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;background:none;border:none;box-shadow:none}
 #brand svg{background:linear-gradient(140deg,#ffffff21,#c9acff08);border:1px solid #ffffff31;border-radius:15px;padding:2px;filter:drop-shadow(0 2px 8px #b28aff38)}
 #brand span{font:600 clamp(29px,8.4vw,36px)/1.15 Georgia,"Times New Roman",serif;letter-spacing:-1.6px;color:#fff6ff}
+#weather{position:relative;isolation:isolate;flex-wrap:nowrap;gap:clamp(9px,3.6vw,22px);background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:4px 6px 8px 0;margin:0 0 10px;min-height:86px;color:#fff}
+#weather:before{content:"";position:absolute;inset:-8px 0;z-index:-1;background:radial-gradient(ellipse 43% 70% at 25% 52%,var(--tint,#ae9bff),transparent 100%);opacity:.19;pointer-events:none}
+#weather svg{width:clamp(66px,22vw,108px);flex:none;filter:drop-shadow(0 0 11px color-mix(in srgb,var(--tint) 42%,transparent))}
+#weather strong{font:300 clamp(34px,11vw,52px)/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-2px;white-space:nowrap}
+#weather sup{font-size:14px;letter-spacing:0;vertical-align:top;display:inline-block;margin:5px 0 0 2px;color:#ccc9ef}
+.wxText{display:grid;min-width:0;gap:3px}
+#weather .wxText>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+#weather .wxText b{font-size:clamp(14px,4vw,17px);font-weight:600;color:#fff}
+#weather .wxText small{color:#d3cff6;font-size:12px}
+.wxArrow{margin-left:auto;color:#c0bcf4;font-size:24px}
 #brand em{font-weight:400;color:#ffc6ea;background:linear-gradient(125deg,#ffc4de,#d6baff 62%,#97e6ff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 #hero #pickDay{position:relative;display:inline-block;margin:0;padding:0;cursor:pointer}
 #pickDay #date{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
