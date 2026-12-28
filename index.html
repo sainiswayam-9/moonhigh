@@ -103,17 +103,38 @@ async function update(){
  weather.innerHTML='<strong>'+Math.round(c.temperature_2m)+'°C</strong>'+label+' · '+esc(place.name)+'<small>'+new Date(c.time*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small>'
  }catch{if(v===version)weather.textContent='Weather unavailable · '+place.name+' · Retry'}
 }
-function choose(name,x,y){place={name,lat:+x.toFixed(2),lon:+y.toFixed(2)};localStorage.setItem('mh.place',JSON.stringify(place));dialog.close();update()}
+let geoSequence=0,lastCheck=0;
+function automatic(p){return p && (p.auto ?? (p.name==='Nearby'))}
+async function refreshWeather(){
+ if(document.hidden)return;
+ lastCheck=Date.now();
+ const seq=++geoSequence;
+ if((place&&!automatic(place))||localStorage.getItem('mh.geo')==='off'||!navigator.geolocation)return update();
+ let state='unknown';
+ try{state=(await navigator.permissions.query({name:'geolocation'})).state}catch{}
+ if(seq!==geoSequence)return;
+ const fallback=()=>{if(seq!==geoSequence)return;if(automatic(place))Object.assign(place,{auto:true,name:'Last location'});update()};
+ if(state==='denied'||(state!=='granted'&&localStorage.getItem('mh.geo')==='asked'))return fallback();
+ localStorage.setItem('mh.geo','asked');
+ if(!place)weather.textContent='Finding local weather…';
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+ if(seq!==geoSequence)return;
+ choose('Nearby',coords.latitude,coords.longitude,true,false)
+ },fallback,{timeout:10000,maximumAge:60000});
+}
+function choose(name,x,y,auto=false,close=true){++geoSequence;localStorage.setItem('mh.geo',auto?'asked':'manual');place={name,auto,lat:+x.toFixed(2),lon:+y.toFixed(2)};localStorage.setItem('mh.place',JSON.stringify(place));if(close)dialog.close();update()}
 weather.onclick=()=>{
- form.innerHTML='<div class=row><h2>Current weather</h2><button type=button id=close>Done</button></div><p class=sub>Refreshes every 15 minutes. Searches or rounded coordinates go to <a href="https://open-meteo.com/" target=_blank rel=noopener>Open-Meteo</a>.</p><label>City<input name=city placeholder="Search for a city"></label><div class=tools><button type=button id=locate>Use my location</button><button class=primary>Search</button></div><div id=results role=status></div>'+(place?'<button type=button id=refresh>Refresh now</button><button type=button class=danger id=forget>Forget location</button>':'');
+ form.innerHTML='<div class=row><h2>Current weather</h2><button type=button id=close>Done</button></div><p class=sub>Auto-detects on open with permission and refreshes every 15 minutes while visible. Choose a city to pin it. Searches or rounded coordinates go to <a href="https://open-meteo.com/" target=_blank rel=noopener>Open-Meteo</a>.</p><label>City<input name=city placeholder="Search for a city"></label><div class=tools><button type=button id=locate>Use my location</button><button class=primary>Search</button></div><div id=results role=status></div>'+(place?'<button type=button id=refresh>Refresh now</button><button type=button class=danger id=forget>Forget location</button>':'');
  let results=$('#results');$('#close').onclick=()=>dialog.close();
- if(place){$('#refresh').onclick=()=>{dialog.close();update()};$('#forget').onclick=()=>{place=null;localStorage.removeItem('mh.place');dialog.close();update()}}
- $('#locate').onclick=()=>{results.textContent='Finding location…';let fail=()=>results.textContent='Location unavailable. Search for a city instead.';if(!navigator.geolocation)return fail();navigator.geolocation.getCurrentPosition(({coords})=>{if(dialog.open&&results.isConnected)choose('Nearby',coords.latitude,coords.longitude)},fail,{timeout:10000})};
+ if(place){$('#refresh').onclick=()=>{dialog.close();refreshWeather()};$('#forget').onclick=()=>{++geoSequence;localStorage.setItem('mh.geo','off');place=null;localStorage.removeItem('mh.place');dialog.close();update()}}
+ $('#locate').onclick=()=>{++geoSequence;results.textContent='Finding location…';let fail=()=>results.textContent='Location unavailable. Search for a city instead.';if(!navigator.geolocation)return fail();navigator.geolocation.getCurrentPosition(({coords})=>{if(dialog.open&&results.isConnected)choose('Nearby',coords.latitude,coords.longitude,true)},fail,{timeout:10000})};
  form.onsubmit=async e=>{e.preventDefault();let city=form.elements.city.value.trim();if(!city)return;results.textContent='Searching…';try{
  let data=await get('https://geocoding-api.open-meteo.com/v1/search?count=5&name='+encodeURIComponent(city));results.textContent=data.results?.length?'':'No matches. Try a nearby city.';
  for(let r of data.results||[]){let b=document.createElement('button');b.type='button';b.textContent=[r.name,r.admin1,r.country].filter(Boolean).join(', ');b.onclick=()=>choose(r.name,r.latitude,r.longitude);results.append(b)}
  }catch{results.textContent='City search unavailable. Try again later.'}};dialog.showModal()
-};update();setInterval(update,900000);
+};refreshWeather();setInterval(refreshWeather,900000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastCheck>60000)refreshWeather()});
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshWeather()});
 function notifyUser(body){toast(body);if(window.Notification?.permission==='granted')try{new Notification('Moonhigh',{body})}catch{toast(body+' · In-page alert only')}}
 function wireAlarm(t){
  let input=form.elements.at,area=input.parentElement,box=document.createElement('div');box.id='alarm';area.before(box);box.append(area,form.elements.message.parentElement,form.querySelector('label + small')||document.createElement('small'));
