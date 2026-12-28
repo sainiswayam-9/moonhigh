@@ -96,7 +96,7 @@ const weather=document.createElement('button');weather.id='weather';$('nav').bef
 let place=JSON.parse(localStorage.getItem('mh.place')||'null'),version=0;
 async function get(url){const r=await fetch(url,{signal:AbortSignal.timeout(12000),referrerPolicy:'no-referrer'});if(!r.ok)throw Error();return r.json()}
 async function update(){
- const v=++version;if(!place){weather.textContent='☁　Set up local weather';return}
+ const v=++version;if(!place){weather.innerHTML='☁　<u>Show local weather</u>　›';return}
  weather.textContent='Updating weather · '+place.name;
  try{let {current:c}=await get('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:place.lat,longitude:place.lon,current:'temperature_2m,weather_code,is_day',timeformat:'unixtime'}));
  if(v!==version)return;let k=c.weather_code,label=k===0?(c.is_day?'☀ Clear':'☾ Clear'):k<=2?'Partly cloudy':k===3?'☁ Overcast':k<=48?'Fog':k<=57?'Drizzle':k<=67?'Rain':k<=77?'Snow':k<=82?'Showers':k<=86?'Snow showers':'Thunderstorms';
@@ -109,12 +109,12 @@ async function refreshWeather(){
  if(document.hidden)return;
  lastCheck=Date.now();
  const seq=++geoSequence;
- if((place&&!automatic(place))||localStorage.getItem('mh.geo')==='off'||!navigator.geolocation)return update();
+ if(!place||!automatic(place)||localStorage.getItem('mh.geo')==='off'||!navigator.geolocation)return update();
  let state='unknown';
  try{state=(await navigator.permissions.query({name:'geolocation'})).state}catch{}
  if(seq!==geoSequence)return;
  const fallback=()=>{if(seq!==geoSequence)return;if(automatic(place))Object.assign(place,{auto:true,name:'Last location'});update()};
- if(state==='denied'||(state!=='granted'&&localStorage.getItem('mh.geo')==='asked'))return fallback();
+ if(state!=='granted')return fallback();
  localStorage.setItem('mh.geo','asked');
  if(!place)weather.textContent='Finding local weather…';
  navigator.geolocation.getCurrentPosition(({coords})=>{
@@ -124,7 +124,21 @@ async function refreshWeather(){
 }
 function choose(name,x,y,auto=false,close=true){++geoSequence;localStorage.setItem('mh.geo',auto?'asked':'manual');place={name,auto,lat:+x.toFixed(2),lon:+y.toFixed(2)};localStorage.setItem('mh.place',JSON.stringify(place));if(close)dialog.close();update()}
 weather.onclick=()=>{
+ if(place||!navigator.geolocation)return weatherPanel()
+ const seq=++geoSequence
+ weather.textContent='Finding local weather…'
+ const fail=()=>{
+  if(seq!==geoSequence)return
+  update()
+  if(!dialog.open){weatherPanel();$('#results').textContent='Location unavailable. Choose a city or allow location in browser settings.'}
+ }
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+  if(seq===geoSequence)choose('Nearby',coords.latitude,coords.longitude,true,false)
+ },fail,{timeout:10000,maximumAge:60000})
+}
+function weatherPanel(){
  form.innerHTML='<div class=row><h2>Current weather</h2><button type=button id=close>Done</button></div><p class=sub>Auto-detects on open with permission and refreshes every 15 minutes while visible. Choose a city to pin it. Searches or rounded coordinates go to <a href="https://open-meteo.com/" target=_blank rel=noopener>Open-Meteo</a>.</p><label>City<input name=city placeholder="Search for a city"></label><div class=tools><button type=button id=locate>Use my location</button><button class=primary>Search</button></div><div id=results role=status></div>'+(place?'<button type=button id=refresh>Refresh now</button><button type=button class=danger id=forget>Forget location</button>':'');
+ if(place&&automatic(place))$('#close').parentElement.insertAdjacentHTML('afterend','<p>Approximate location · '+Number(place.lat).toFixed(2)+', '+Number(place.lon).toFixed(2)+'</p>')
  let results=$('#results');$('#close').onclick=()=>dialog.close();
  if(place){$('#refresh').onclick=()=>{dialog.close();refreshWeather()};$('#forget').onclick=()=>{++geoSequence;localStorage.setItem('mh.geo','off');place=null;localStorage.removeItem('mh.place');dialog.close();update()}}
  $('#locate').onclick=()=>{++geoSequence;results.textContent='Finding location…';let fail=()=>results.textContent='Location unavailable. Search for a city instead.';if(!navigator.geolocation)return fail();navigator.geolocation.getCurrentPosition(({coords})=>{if(dialog.open&&results.isConnected)choose('Nearby',coords.latitude,coords.longitude,true)},fail,{timeout:10000})};
