@@ -52,8 +52,8 @@ const wire=wireAlarm;
 wireAlarm=t=>{
  wire(t);
  if(t.at){
- $('#alarm').insertAdjacentHTML('beforeend','<button type=button id=exportAlarm>Export saved alert to Calendar</button><small>Import the downloaded event and enable Calendar alerts for closed-app reminders. This copy won’t track edits, skips or completion. Remove it separately in Calendar.</small>');
+ $('#alarm').insertAdjacentHTML('beforeend','<button type=button id=exportAlarm>Export saved alert to Calendar</button>');
  $('#exportAlarm').onclick=()=>calendar(t)
- }else $('#alarm').insertAdjacentHTML('beforeend','<small>Save and reopen this task to export a Calendar alert.</small>');
+ }
 };
 })();
