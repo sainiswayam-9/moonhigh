@@ -13,9 +13,10 @@ main.diary #title{font:italic 36px Georgia;color:#f6dcff}
 .jintro{padding:26px 20px;border-radius:24px;background:radial-gradient(circle at 90% 10%,#ffd3e9 0 12px,#f59dc244 13px,transparent 80px),linear-gradient(125deg,#6445a1,#343769);margin-top:20px}
 .jintro h2{font:italic 25px/1.3 Georgia;max-width:80%;margin-bottom:18px}
 #jcal{background:#bbabff10;border:1px solid #ffffff21;border-radius:22px;padding:8px;margin-top:12px}
-#jcal .row{display:flex;justify-content:space-between;align-items:center}
+#jcal .jnav{display:grid;grid-template-columns:38px minmax(0,1fr) 84px 38px;align-items:center;gap:4px;margin-bottom:6px}
+#jcal .jnav select{min-width:0;width:100%;box-sizing:border-box;height:40px;padding:0 4px;border:1px solid #ffffff25;border-radius:12px;background:#332a50;color:#fff;font:500 16px system-ui;color-scheme:dark}
+#jcal .jnav button{width:100%;height:42px;font-size:25px}
 #jcal button{position:relative;background:transparent;color:white;border:0;border-radius:13px;padding:0;height:34px;font-size:14px}
-#jcal .row button{width:42px;font-size:24px}
 .jgrid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px}
 .jgrid small{color:#c3b8db;padding:5px 0}
 #jcal button.filled{background:#694793;color:#fff}
@@ -140,11 +141,25 @@ render=function(){
 function journalCalendar(list,all){
  const filled=new Set(all.map(n=>n.date)),d=day(selected)
  d.setDate(1)
- const month=d.getMonth(),box=document.createElement('section')
+ const year=d.getFullYear(),month=d.getMonth(),box=document.createElement('section')
  box.id='jcal'
- box.innerHTML='<div class=row><button aria-label="Previous month">‹</button><strong>'+fmt(d,{month:'long',year:'numeric'})+'</strong><button aria-label="Next month">›</button></div><div class=jgrid>'+[...'SMTWTFS'].map(x=>'<small>'+x+'</small>').join('')+'</div>'
+ box.innerHTML='<div class=jnav><button type=button aria-label="Previous month">‹</button><select aria-label="Month"></select><select aria-label="Year"></select><button type=button aria-label="Next month">›</button></div><div class=jgrid>'+[...'SMTWTFS'].map(x=>'<small>'+x+'</small>').join('')+'</div>'
  const choose=k=>{bookmarks=false;go(k)}
- box.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>choose(key(new Date(d.getFullYear(),month+(i?1:-1),1))))
+ const [ms,ys]=box.querySelectorAll('select')
+ for(let m=0;m<12;m++)ms.add(new Option(fmt(new Date(year,m,1),{month:'long'}),m))
+ const current=day(today()).getFullYear()
+ let first=Math.min(1900,year)
+ for(const k of filled)first=Math.min(first,Number(k.slice(0,4))||year)
+ for(let y=Math.max(current+100,year);y>=first;y--)ys.add(new Option(String(y),y))
+ ms.value=String(month);ys.value=String(year)
+ function jump(y,m){
+ const target=new Date(y,m,1,12)
+ target.setDate(Math.min(day(selected).getDate(),new Date(y,m+1,0,12).getDate()))
+ choose(key(target))
+ }
+ ms.onchange=()=>jump(year,Number(ms.value))
+ ys.onchange=()=>jump(Number(ys.value),month)
+ box.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>jump(year,month+(i?1:-1)))
  while(d.getMonth()===month){
  const k=key(d),b=document.createElement('button')
  b.textContent=d.getDate()
