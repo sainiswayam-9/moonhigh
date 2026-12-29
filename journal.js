@@ -18,8 +18,11 @@ main.diary #title{font:italic 36px Georgia;color:#f6dcff}
 #jcal .row button{width:42px;font-size:24px}
 .jgrid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px}
 .jgrid small{color:#c3b8db;padding:5px 0}
-#jcal [aria-current]{box-shadow:inset 0 0 0 1px #efbbff}
-#jcal [aria-pressed=true]{background:#ffcae8;color:#281735}
+#jcal button.filled{background:#694793;color:#fff}
+#jcal button[aria-current]{background:#ffcae8;color:#281735}
+#jcal button[aria-pressed=true]:not([aria-current]){box-shadow:inset 0 0 0 2px #ffcae8}
+#jcal .legend{display:block;text-align:center;color:#daccea;margin-top:9px;font-size:12px}
+#list .jcopy{background:#cab4ff14;border:1px solid #eadfff33;color:#ecdfff;padding:10px 14px;border-radius:18px}
 #jcal .filled:after{content:'';position:absolute;bottom:2px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#fa69ad}
 #jdate{min-width:0;width:100%}
 #form textarea{line-height:1.55}
@@ -107,6 +110,15 @@ render=function(){
  const stamp=n.created||n.added
  card.innerHTML='<small>'+(n.star?'★  ':'')+esc(fmt(day(n.date),{month:'short',day:'numeric',year:'numeric'}))+(stamp&&!n.dateOnly?' · '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'')+' · '+esc(n.kind)+'</small>'+(n.title?'<strong>'+esc(n.title)+'</strong>':'')+'<p>'+esc(n.body.slice(0,200))+'</p>'+(n.files?.length?'<small>'+n.files.length+' attachments</small>':'')
  card.onclick=()=>edit(n);list.append(card)
+ if(n.title||n.body){
+ const copy=document.createElement('button')
+ copy.className='jcopy';copy.textContent='Copy journal text'
+ copy.onclick=async()=>{
+ try{await navigator.clipboard.writeText([n.title,n.body].filter(Boolean).join('\n\n'));copy.textContent='Copied · Paste in Apple Journal'}
+ catch{copy.textContent='Open the page to copy manually'}
+ }
+ list.append(copy)
+ }
  const photo=n.files?.find(f=>f.type.startsWith('image/'))
  if(photo&&images.length<12&&list.children.length<=12){
  const r=storeDB.transaction('attachments').objectStore('attachments').get(photo.id)
@@ -133,6 +145,9 @@ function journalCalendar(list,all){
  b.onclick=()=>choose(k)
  box.lastChild.append(b);d.setDate(d.getDate()+1)
  }
+ const legend=document.createElement('small')
+ legend.className='legend';legend.textContent='Pink · Today    /    Purple · Journal    /    Ring · Selected'
+ box.append(legend)
  list.before(box)
 }
 if(journal)render()
@@ -170,7 +185,7 @@ function importApple(){
  const iso=(source.match(/\d{4}[-_]\d\d[-_]\d\d/)||[])[0]?.replaceAll('_','-')
  const parsed=Date.parse(stamp.replace(/\s+at\s+/i,' '))
  const date=iso||(Number.isFinite(parsed)?key(new Date(parsed)):'')
- if(!date||!Number.isFinite(+day(date))){skipped++;continue}
+ if(!date||!Number.isFinite(+day(date))||key(day(date))!==date){skipped++;continue}
  const titleNode=doc.querySelector('.entryTitle,.title,h1,h2')
  const title=titleNode?.textContent.trim()||''
  const files=[],used=new Set()
