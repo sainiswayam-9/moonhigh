@@ -361,16 +361,7 @@ dialog.showModal()
 }
 b.onclick=()=>panel(journal?'journal':'tasks')
 }
-</script><script src="phone.js"></script><script src="/push.js"></script><script src="/menu.js"></script><script src="/journal.js"></script><script>
-{
- const remindersButton=$('#reminders')
- const openReminders=remindersButton.onclick
- remindersButton.onclick=()=>{
-  openReminders()
-  form.dispatchEvent(new Event('moonhigh-reminders'))
- }
-}
-</script><style>
+</script><script src="phone.js"></script><script src="/push.js"></script><script src="/menu.js"></script><script src="/journal.js"></script><style>
 main:has(#folders:not([hidden])) #hero,main:has(#folders:not([hidden])) #week{display:none}
 main:has(#folders:not([hidden])) #title{font:italic 36px Georgia;color:#f7e4ff}
 main:has(#folders:not([hidden])) #add{background:linear-gradient(115deg,#ffcce4,#c4aeff);color:#281639;border:1px solid #ffffff66;border-radius:18px;padding:13px 19px;box-shadow:0 6px 24px #b787fa33;font-weight:700}
@@ -391,5 +382,42 @@ main:has(#folders:not([hidden])) #search{background:#ffffff0c;border:1px solid #
 #folders:not([hidden])~#list .empty p{margin:8px 0 0;font-size:14px;line-height:1.5}
 body:has(#folders:not([hidden])) dialog{border-radius:24px;background:linear-gradient(145deg,#322749,#17172e);border:1px solid #d3b5ff44}
 body:has(#folders:not([hidden])) #saveNote{background:linear-gradient(115deg,#ffcce4,#c4aeff);color:#281639;min-height:44px}
-</style></html>
+</style><style>
+#form .settingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+#form .settingsGrid button{display:grid;gap:6px;padding:15px 12px;text-align:left;background:var(--mh-panel);border:var(--mh-edge);border-radius:18px;color:#fff;font-size:16px}
+#form .settingsGrid small{color:#dabfff;font-size:13px}
+#form .settingsGrid button:nth-child(even) small{color:#ffbddf}
+</style>
+<script>
+{
+ const settingsBtn=$('#settings'),baseSettings=settingsBtn.onclick
+ settingsBtn.onclick=()=>{
+  baseSettings()
+  const alertPanel=form.querySelector('section')
+  if(alertPanel){
+   const off=alertPanel.querySelector('#pushOff')
+   if(off&&localStorage.getItem('mh.push'))alertPanel.replaceChildren(off,alertPanel.querySelector('#pushState'))
+   else alertPanel.remove()
+  }
+  const date=today(),pending=available(date).filter(t=>!t.done.includes(date)).length
+  const grid=document.createElement('div')
+  grid.className='settingsGrid'
+  const items=[
+   ['Tasks',pending+' pending today',()=>{tab('tasks');go(today())}],
+   ['Journal',ready?entries().length+' days saved':'Open calendar',()=>{bookmarks=false;tab('journal');go(today())}],
+   ['Notes',ready?shelf.notes.length+' notes · '+shelf.folders.length+' folders':'View folders',()=>{filter='all';tab('files')}],
+   ['Reminders','View or edit',()=>$('#reminders').click()]
+  ]
+  for(const [label,detail,open] of items){
+   const btn=document.createElement('button')
+   btn.type='button';btn.textContent=label+' ↗'
+   const hint=document.createElement('small');hint.textContent=detail;btn.append(hint)
+   btn.onclick=()=>{dialog.close();open()}
+   grid.append(btn)
+  }
+  form.querySelector('h2').parentElement.after(grid)
+  form.querySelector('.sub')?.replaceChildren('Notes and journal entries are stored in this browser on this device.')
+ }
+}
+</script></html>
 
