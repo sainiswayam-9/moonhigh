@@ -315,7 +315,7 @@ dialog{background-color:#191933f5}nav{border-radius:32px;padding:5px;position:st
 #weather sup{font-size:14px;letter-spacing:0;vertical-align:top;display:inline-block;margin:5px 0 0 2px;color:#ccc9ef}
 .wxText{display:grid;min-width:0;gap:3px}
 #weather .wxText>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
-#weather .wxText #wxCity,#weather .wxText b{white-space:normal;overflow-wrap:anywhere}#weather time+.wxArrow{display:none}#weather:has(time){gap:8px}#weather .wxText b{font-size:clamp(14px,4vw,17px);font-weight:600;color:#fff}
+#weather .wxText #wxCity,#weather .wxText b{white-space:normal;overflow-wrap:anywhere}#weather time+.wxArrow{display:none}#weather time{position:relative}#weather time:after{content:"";position:absolute;right:3px;top:calc(100% + 10px);width:7px;height:7px;border:solid #e4daff;border-width:0 2px 2px 0;transform:rotate(-45deg)}#weather:has(time){gap:8px}#weather .wxText b{font-size:clamp(14px,4vw,17px);font-weight:600;color:#fff}
 #weather .wxText small{color:#d3cff6;font-size:12px}
 .wxArrow{margin-left:auto;color:#c0bcf4;font-size:24px}
 #brand em{font-weight:400;color:#ffc6ea;background:linear-gradient(125deg,#ffc4de,#d6baff 62%,#97e6ff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
