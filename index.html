@@ -80,7 +80,7 @@ if(!all.length)html+='<div class=empty>No tasks planned for this day.</div>'}
 $('#list').innerHTML=html}
 const dialog=$('dialog'),form=$('form');
 function openForm(title,body,submit,item){form.innerHTML='<div class=row><h2>'+title+'</h2><button type=button id=cancel>Cancel</button></div>'+body+'<div class=tools>'+(item?'<button type=button id=remove class=danger>Delete</button>':'')+(item?.daily?'<button type=button id=skip>Skip this day</button>':'')+'<button class=primary>Save</button></div>';$('#cancel').onclick=()=>dialog.close();form.onsubmit=e=>{e.preventDefault();if(submit(Object.fromEntries(new FormData(form)))===false)return;dialog.close();save()};if(item)$('#remove').onclick=()=>{if($('#remove').textContent==='Delete'){$('#remove').textContent=item.daily?'Delete entire routine?':'Confirm delete';return}let group=journal?'notes':'tasks';db[group]=db[group].filter(t=>t.id!==item.id);dialog.close();save()};if(item?.daily)$('#skip').onclick=()=>{item.skip.push(selected);dialog.close();save()};dialog.showModal()}
-function edit(item){if(inNotes)return writeNote(item);let t=item||{id:uid(),date:selected,done:[],skip:[]};
+function edit(item){if(journal&&!inNotes)return writeNote(item,true);if(inNotes)return writeNote(item);let t=item||{id:uid(),date:selected,done:[],skip:[]};
 if(journal)openForm(item?'Edit entry':'New entry','<label>Category<select name=kind>'+['Note','Meeting','Learning','Song'].map(k=>'<option '+(t.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label>Journal · '+t.date+'<textarea autofocus required name=body rows=7 placeholder="Today’s reflection">'+esc(t.body||'')+'</textarea></label>'+(item?'<small>Added '+time(t.added)+(t.edited?' · Edited '+time(t.edited):'')+'</small>':''),v=>{if(!v.body.trim())return false;Object.assign(t,v,item?{edited:Date.now()}:{added:Date.now()});if(!item)db.notes.push(t)},item);
 else openForm(item?'Edit task':'New task','<label>Task name<input autofocus required name=title placeholder="What needs doing?" value="'+esc(t.title||'')+'"></label>'+(item?(t.daily?'<small>Edits apply to all days.</small>':''):'<label><input type=checkbox name=daily>Repeat every day</label>')+'<label>Reminder time (optional)<input type=time name=at value="'+(t.at||'')+'"></label><label>Custom message<input name=message value="'+esc(t.message||'')+'"></label>',v=>{if(!v.title.trim())return false;if(!$('#remind').checked)v.at='';else if(!v.at||(!t.daily&&!v.daily&&new Date(t.date+'T'+v.at)<=new Date())){$('#warn').textContent='Choose a future time or turn off the reminder.';return false}Object.assign(t,v,{daily:item?t.daily:!!v.daily});if(!item)db.tasks.push(t)},item);if(!journal)wireAlarm(t)}
 $('#settings').onclick=()=>{openForm('Settings','<label>Nickname<input name=name value="'+esc(db.name)+'"></label><label><input type=checkbox name=private '+(db.private?'checked':'')+'>Private reminder previews</label><label>Daily journal prompt<input type=time name=evening value="'+db.evening+'"></label><p class=sub>Data stays in this browser. Use the Home Screen app for push reminders.</p><button type=button id=test>Test in-page alert · 5s</button>',v=>Object.assign(db,v,{private:!!v.private}));$('#test').onclick=()=>{dialog.close();toast('Test scheduled');setTimeout(()=>notifyUser('Your test reminder arrived.'),5000)}};
@@ -201,7 +201,7 @@ let shelf={folders:[],notes:[]},filter='all',storeDB,ready=false;
 const start=indexedDB.open('moonhigh.media',1);
 start.onupgradeneeded=()=>{start.result.createObjectStore('records');start.result.createObjectStore('attachments')};
 start.onerror=()=>toast('Local notes storage unavailable');
-start.onsuccess=()=>{storeDB=start.result;const read=storeDB.transaction('records').objectStore('records').get('shelf');read.onsuccess=()=>{shelf=read.result||shelf;ready=true;if(inNotes)render()}};
+start.onsuccess=()=>{storeDB=start.result;const read=storeDB.transaction('records').objectStore('records').get('shelf');read.onsuccess=()=>{shelf=read.result||shelf;ready=true;if(inNotes||journal)render()}};
 function commit(next,added=[],removed=[]){
  let tx;
  try{tx=storeDB.transaction(['records','attachments'],'readwrite');
@@ -238,13 +238,13 @@ function editFolder(f){
  form.onsubmit=e=>{e.preventDefault();let name=form.elements.folderName.value.trim();if(!name||shelf.folders.some(x=>x.id!==f?.id&&x.name.toLowerCase()===name.toLowerCase())){$('#err').textContent='Choose a unique folder name.';return}
  filter=f?.id||uid();$('#search').value='';commit({...shelf,folders:[...shelf.folders.filter(x=>x.id!==filter),{id:filter,name}]})}
 }
-function writeNote(item){
+function writeNote(item,isEntry=false){
  if(!ready)return;
- const n=item||{id:uid(),folder:filter==='all'?'':filter,title:'',body:'',files:[]};
+ const n=isEntry?{id:uid(),title:'',body:'',files:[],kind:'Note',date:selected,...item,created:item?.created||item?.added}:item||{id:uid(),folder:filter==='all'?'':filter,title:'',body:'',files:[]};
  const files=[...n.files],added=new Map(),urls=[],initial=n.files.map(f=>f.id);
  let recorder,stream,closed=false;
- editor(item?'Edit note':'New note','<label>Folder<select name=folder>'+[{id:'',name:'Unfiled'},...shelf.folders].map(f=>'<option value="'+f.id+'" '+(n.folder===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label><label>Title<input name=title autofocus placeholder="Note title" value="'+esc(n.title)+'"></label><textarea aria-label="Note text" name=body rows=5 placeholder="Start writing…">'+esc(n.body)+'</textarea><input type=file hidden multiple id=upload accept="image/*,video/*,audio/*"><div><button type=button id=attach>+ Attach media</button><button type=button id=record>Record audio</button></div><small>Photos, video and audio stay in this browser. Clearing site data removes them.</small><div id=media></div>'+(item?'<small>Added '+time(n.created)+' · Edited '+time(n.updated)+'</small>':''),item&&(()=>commit({...shelf,notes:shelf.notes.filter(x=>x.id!==n.id)},[],initial)));
- const record=$('#record'),saveButton=$('#saveNote'),err=$('#err');
+ editor(isEntry?(item?'Edit entry':'New entry'):(item?'Edit note':'New note'),(isEntry?entryFields(n):'<label>Folder<select name=folder>'+[{id:'',name:'Unfiled'},...shelf.folders].map(f=>'<option value="'+f.id+'" '+(n.folder===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label>')+'<label>Title<input name=title autofocus placeholder="Optional title" value="'+esc(n.title)+'"></label><textarea aria-label="Text" name=body rows=5 placeholder="Start writing…">'+esc(n.body)+'</textarea><input type=file hidden multiple id=upload accept="image/*,video/*,audio/*"><div><button type=button id=attach>+ Attach media</button><button type=button id=record>Record audio</button></div><small>Photos, video and audio stay in this browser. Clearing site data removes them.</small><div id=media></div>'+(item?'<small>Added '+time(n.created)+' · Edited '+time(n.updated)+'</small>':''),item&&(()=>isEntry?saveEntry(n,[],initial,true):commit({...shelf,notes:shelf.notes.filter(x=>x.id!==n.id)},[],initial)));
+ enableDictation();const record=$('#record'),saveButton=$('#saveNote'),err=$('#err');
  const stop=()=>stream?.getTracks().forEach(t=>t.stop());
  dialog.addEventListener('close',()=>{closed=true;if(recorder?.state==='recording')recorder.stop();stop();urls.forEach(u=>URL.revokeObjectURL(u))},{once:true});
  function show(f,blob){
@@ -284,6 +284,7 @@ function writeNote(item){
    const v=Object.fromEntries(new FormData(form));
    if(!v.title.trim()&&!v.body.trim()&&!files.length){err.textContent='Write something or attach a file.';return}
    const note={...n,...v,files,created:n.created||Date.now(),updated:Date.now()};
+   if(isEntry){if(!form.reportValidity())return;return saveEntry(note,added,initial.filter(id=>!files.some(f=>f.id===id)))}
    if(filter!=='all')filter=note.folder;$('#search').value='';
    commit({...shelf,notes:[note,...shelf.notes.filter(x=>x.id!==n.id)]},added,initial.filter(id=>!files.some(f=>f.id===id)))
  }
@@ -348,4 +349,5 @@ dialog.showModal()
 }
 b.onclick=()=>panel(journal?'journal':'tasks')
 }
-</script><script src="phone.js"></script><script src="/push.js"></script><script src="/menu.js"></script></html>
+</script><script src="phone.js"></script><script src="/push.js"></script><script src="/menu.js"></script><script src="/journal.js"></script></html>
+
