@@ -76,7 +76,7 @@ extras.innerHTML=`<button id="horizon"><svg aria-hidden="true" viewBox="0 0 360 
 <div id="fast"><button id="quickTask">${icon('M12 4v16M4 12h16')}Add task</button><button id="quickJournal">${icon(paths[2])}Journal</button><button id="quickNote">${icon(paths[3])}New note</button></div>`
 main.append(extras)
 $('#quickTask').onclick=()=>{tab('tasks');edit()}
-$('#quickJournal').onclick=()=>{tab('journal');edit()}
+$('#quickJournal').onclick=()=>tab('journal')
 $('#quickNote').onclick=()=>{tab('files');$('#add').click()}
 $('#horizon').onclick=()=>$('#reminders').click()
 function refreshHome(){
