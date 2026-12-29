@@ -63,8 +63,25 @@ function daily(rows){
  }
  return [...days.values()]
 }
+function journalWait(date){
+ return date===offset(today(),1)?'Come back tomorrow to write your journal.':'You can write this journal on '+esc(fmt(day(date),{day:'numeric',month:'long',year:'numeric'}))+'.'
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#bring')&&$('#dest')?.value==='journal'&&selected>today()){
+ e.stopImmediatePropagation();e.preventDefault();$('#msg').textContent=journalWait(selected)
+ }
+},true)
+let journalDay=today()
+function refreshJournalDay(){
+ if(journalDay===today())return
+ journalDay=today()
+ if(journal&&!inNotes&&!dialog.open)render()
+}
+setInterval(refreshJournalDay,15000)
+document.addEventListener('visibilitychange',refreshJournalDay)
 const baseWrite=writeNote
 writeNote=function(item,isEntry=false){
+ if(isEntry&&(item?.date||selected)>today())return
  if(isEntry&&ready)item=entries().find(n=>n.date===(item?.date||selected))
  return baseWrite(item,isEntry)
 }
@@ -73,6 +90,7 @@ function entries(){
  return daily(records.concat(db.notes.filter(n=>!hidden.has(n.id))))
 }
 function saveEntry(n,added,removed,discard=false){
+ if(!discard&&n.date>today()){$('#err').textContent=journalWait(n.date);return}
  const records=(shelf.journal||[]).filter(r=>r.date!==n.date)
  if(!discard){n.star=!!form.elements.star.checked;records.unshift(n);selected=n.date}
  bookmarks=false;$('#search').value=''
@@ -87,6 +105,7 @@ render=function(){
  const active=journal&&!inNotes
  $('main').classList.toggle('diary',active)
  originalRender()
+ $('#add').disabled=active&&selected>today()
  if(!active)return
  const list=$('#list')
  if(!ready){list.textContent='Opening journal…';return}
@@ -98,8 +117,12 @@ render=function(){
  $('#jstar').onclick=()=>{bookmarks=true;render()}
  $('#jimport').onclick=importApple
  list.innerHTML=''
+ if(!q&&!bookmarks&&selected>today()){
+ list.innerHTML='<div class=jintro><h2>'+journalWait(selected)+'</h2></div>'
+ return
+ }
  if(!records.length){
- list.innerHTML=q||bookmarks?'<p class=empty>No matching entries.</p>':'<div class=jintro><h2>What do you want to remember about '+esc(fmt(day(selected),{month:'short',day:'numeric'}))+'?</h2><button class=primary>Write a reflection</button></div>'
+ list.innerHTML=q||bookmarks?'<p class=empty>No matching entries.</p>':'<div class=jintro><h2>What do you want to remember about '+esc(fmt(day(selected),{month:'short',day:'numeric'}))+'?</h2><button class=primary>Write your journal</button></div>'
  if(list.querySelector('button'))list.querySelector('button').onclick=()=>edit()
  }
  for(const n of records){
@@ -170,7 +193,7 @@ function importApple(){
  const iso=(source.match(/\d{4}[-_]\d\d[-_]\d\d/)||[])[0]?.replaceAll('_','-')
  const parsed=Date.parse(stamp.replace(/\s+at\s+/i,' '))
  const date=iso||(Number.isFinite(parsed)?key(new Date(parsed)):'')
- if(!date||!Number.isFinite(+day(date))||key(day(date))!==date){skipped++;continue}
+ if(!date||date>today()||!Number.isFinite(+day(date))||key(day(date))!==date){skipped++;continue}
  const titleNode=doc.querySelector('.entryTitle,.title,h1,h2')
  const title=titleNode?.textContent.trim()||''
  const files=[],used=new Set()
