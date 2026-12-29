@@ -330,7 +330,16 @@ dialog{background-color:#191933f5}nav{border-radius:32px;padding:5px;position:st
 </style>
 <script>
 {
-const b=document.createElement('button');b.id='bridge';b.innerHTML='iPhone Shortcuts <span>Siri & import ↗</span>';$('main').append(b)
+const b=document.createElement('button');b.id='bridge';b.innerHTML='iPhone Shortcuts <span>Siri & import ↗</span>';b.type='button'
+const parking=document.createElement('div')
+parking.hidden=true
+parking.append(b)
+document.body.append(parking)
+const openSettings=$('#settings').onclick
+$('#settings').onclick=()=>{
+ openSettings()
+ $('#test').before(b)
+}
 function panel(mode){
 form.innerHTML='<div id="bridgePanel"><div class=row><h2>iPhone Shortcuts</h2><button type=button id=back>Done</button></div><a href="shortcuts://run-shortcut?name=Moonhigh">Run Moonhigh on iPhone ↗</a><small>Run your existing shortcut, or say “Siri, Moonhigh”.</small><label>Import into<select id=dest><option value=tasks>Tasks · one reminder per line</option><option value=journal>Journal · one reflection</option></select></label><label>For '+selected+'<textarea rows=4 id=paste placeholder="Paste from your shortcut"></textarea></label><button type=button id=clip>Paste from iPhone</button><button type=button class=primary id=bring>Import</button><p id=msg role=status>Saved in this browser. This is a one-way copy. Times and completion stay in Reminders.</p><details><summary>Set up Tasks and Journal</summary><p>In Shortcuts, edit Moonhigh. Under Tasks, after Find Reminders, get the title of each unfinished reminder, then Combine Text with New Lines and Copy to Clipboard. Keep Show Content pointed at the original reminders.</p><p>Under Journal, after Create Note, add Copy to Clipboard and select Provided Input. Each time, return here and paste the text into the matching section. Only copy entries you want on your clipboard.</p></details><details><summary>Alerts when Moonhigh is closed</summary><p>In Apple Reminders, add a reminder with a date and time and allow notifications. For a daily journal prompt, name it “Today’s reflection” and choose Repeat → Daily. For closed-app push alerts, open Settings from the Home Screen app.</p></details></div>'
 $('#dest').value=mode;$('#back').onclick=()=>dialog.close()
