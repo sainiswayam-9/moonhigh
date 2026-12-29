@@ -116,8 +116,10 @@ main:is(.home,.taskview) #week{background:#15152abb;border:1px solid #b6baff20;b
 main:is(.home,.taskview) #week .chosen{background:linear-gradient(160deg,#ffcee4,#c0a4fa);box-shadow:0 3px 15px #db89eb38}
 main.home #horizon{background:linear-gradient(115deg,#15152e,#302344 72%,#643954)}
 main.home #fast button{background:linear-gradient(140deg,#22203e,#111326);border-color:#e7dcff24}
-main.home #quickTask,main.taskview #add{background:linear-gradient(120deg,#ffd0e4,#bda9fa);color:#251934;box-shadow:0 5px 22px #ba80f225;font-weight:700}
-main.home #quickTask svg{color:#482954}
+main.home #fast #quickTask,main.taskview #add{background:linear-gradient(120deg,#ffd0e4,#bda9fa);color:#251934;box-shadow:0 5px 22px #ba80f225;font-weight:700}
+main.home #fast #quickTask svg{color:#251934;stroke-width:2.3}
+main.home #fast #quickTask{border:1px solid #ffe2f5;opacity:1;-webkit-text-fill-color:#251934}
+main.home #fast #quickTask:active{filter:brightness(.9)}
 main.taskview #add{min-height:44px;padding:11px 19px;border-radius:17px}
 main.taskview #title{font:italic 32px Georgia;color:#f5eaff}
 #taskScope{display:none}
