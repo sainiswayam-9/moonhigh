@@ -121,6 +121,10 @@ $('#reminders').onclick=()=>{
  $('#alarmJournal').onclick=()=>{
   dialog.close()
   openForm('Daily Journal Reminder','<label>Daily Journal prompt<input type="time" name="evening" style="display:block;box-sizing:border-box;width:100%;min-width:0;margin-top:12px;padding:16px;font-size:24px;text-align:center" value="'+esc(db.evening||'')+'"></label>',v=>{db.evening=v.evening||''})
+  if(db.evening){
+   form.querySelector('.tools').insertAdjacentHTML('beforebegin','<button type="button" id="journalOff" class="danger" style="margin:12px 0;width:100%;color:#ffb6cf;background:#ff8ab513">Turn off reminder</button>')
+   $('#journalOff').onclick=()=>{db.evening='';dialog.close();save();toast('Daily journal reminder off')}
+  }
  }
  $('#alarmAdd').onclick=()=>{dialog.close();tab('tasks');edit();$('#remind').click()}
  form.querySelectorAll('[data-alarm]').forEach(b=>b.onclick=()=>{const t=tasks[b.dataset.alarm];dialog.close();tab('tasks');go(t.daily&&t.date<today()?today():t.date);edit(t)})
