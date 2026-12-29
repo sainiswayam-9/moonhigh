@@ -115,10 +115,13 @@ function home(){tab('tasks');go(today());mark('home')}
 $('#home').onclick=home
 $('#reminders').onclick=()=>{
  const tasks=db.tasks.filter(t=>t.at&&(t.daily||(!t.done.includes(t.date)&&t.date>=today()))).sort((a,b)=>a.at.localeCompare(b.at))
- form.innerHTML='<div class=row><h2>Reminders</h2><button type=button id=doneMenu>Done</button></div><div style="display:grid;gap:12px;margin-top:20px"><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmAdd>+ Add reminder</button><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmJournal>+ Daily Journal · '+esc(db.evening||'Set time')+'</button></div>'+tasks.map((t,i)=>'<button type=button class=note data-alarm="'+i+'"><small>'+esc(t.daily?'Daily from '+t.date:t.date)+' · '+esc(t.at)+'</small>'+esc(t.title)+'</button>').join('')
+ form.innerHTML='<div class=row><h2>Reminders</h2><button type=button id=doneMenu>Done</button></div><div style="display:grid;gap:12px;margin-top:20px"><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmAdd>+ Add reminder</button><button type=button class=primary style="width:100%;height:56px;border-radius:18px;font-size:16px;margin:0" id=alarmJournal>+ Daily Journal Reminder</button></div>'+tasks.map((t,i)=>'<button type=button class=note data-alarm="'+i+'"><small>'+esc(t.daily?'Daily from '+t.date:t.date)+' · '+esc(t.at)+'</small>'+esc(t.title)+'</button>').join('')
  form.onsubmit=e=>e.preventDefault()
  $('#doneMenu').onclick=()=>dialog.close()
- $('#alarmJournal').onclick=()=>{dialog.close();settings.click();form.querySelector('h2').textContent='Daily Journal';form.querySelector('section')?.remove()}
+ $('#alarmJournal').onclick=()=>{
+  dialog.close()
+  openForm('Daily Journal Reminder','<label>Daily Journal prompt<input type="time" name="evening" style="display:block;box-sizing:border-box;width:100%;min-width:0;margin-top:12px;padding:16px;font-size:24px;text-align:center" value="'+esc(db.evening||'')+'"></label>',v=>{db.evening=v.evening||''})
+ }
  $('#alarmAdd').onclick=()=>{dialog.close();tab('tasks');edit();$('#remind').click()}
  form.querySelectorAll('[data-alarm]').forEach(b=>b.onclick=()=>{const t=tasks[b.dataset.alarm];dialog.close();tab('tasks');go(t.daily&&t.date<today()?today():t.date);edit(t)})
  dialog.showModal()
