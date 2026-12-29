@@ -73,11 +73,11 @@ extras.innerHTML=`<button id="horizon"><svg aria-hidden="true" viewBox="0 0 360 
 <path d="M238 22v10m-5-5h10M331 29v6m-3-3h6" stroke="#ffe5ee" stroke-linecap="round"/>
 <path fill="url(#mist)" d="M0 0H265V128H0z"/></svg>
 <small>${icon(paths[4])} <i style="font-style:normal" id="nextLabel"></i></small><b id="nextTitle"></b><span id="nextTime"></span></button>
-<div id="fast"><button id="quickTask">${icon('M12 4v16M4 12h16')}Add task</button><button id="quickJournal">${icon(paths[2])}Journal</button><button id="quickNote">${icon(paths[3])}New note</button></div>`
+<div id="fast"><button id="quickTask">${icon('M12 4v16M4 12h16')}Add task</button><button id="quickJournal">${icon(paths[2])}Journal</button><button id="quickNote">${icon(paths[3])}Notes</button></div>`
 main.append(extras)
 $('#quickTask').onclick=()=>{tab('tasks');edit()}
 $('#quickJournal').onclick=()=>tab('journal')
-$('#quickNote').onclick=()=>{tab('files');$('#add').click()}
+$('#quickNote').onclick=()=>tab('files')
 $('#horizon').onclick=()=>$('#reminders').click()
 function refreshHome(){
  const now=new Date(),date=today(),hh=now.toTimeString().slice(0,5)
