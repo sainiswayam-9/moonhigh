@@ -105,7 +105,71 @@ document.addEventListener('visibilitychange',refreshHome)
 refreshHome()
 
 let page='home'
+style.textContent+=`\nbody:has(main:is(.home,.taskview)){background:radial-gradient(ellipse at 90% 0%,#201940,transparent 50%),linear-gradient(155deg,#090c1b,#070813 72%,#100c22);background-attachment:fixed}
+main:is(.home,.taskview) #hero{background:radial-gradient(ellipse at 85% 112%,#ae508d88,transparent 41%),radial-gradient(ellipse at 83% 22%,#403e89,transparent 53%),linear-gradient(120deg,#10152e,#201937);border:1px solid #c8c4ff36;box-shadow:inset 0 1px #eceaff1c,0 16px 44px #02031266}
+main:is(.home,.taskview) #day{font:italic clamp(36px,10vw,52px)/1.1 Georgia;color:#fff5fe;letter-spacing:-1.4px;margin:8px 0 14px}
+main:is(.home,.taskview) #count{color:#e7e2ff;font-weight:500}
+main:is(.home,.taskview) progress{appearance:none;height:7px;background:#ffffff19;box-shadow:0 0 14px #ad82ff25}
+main:is(.home,.taskview) progress::-webkit-progress-bar{background:transparent}
+main:is(.home,.taskview) progress::-webkit-progress-value{background:linear-gradient(90deg,#9de6f4,#bdabff,#ffaacf);border-radius:8px}
+main:is(.home,.taskview) #week{background:#15152abb;border:1px solid #b6baff20;border-radius:22px;padding:5px 2px}
+main:is(.home,.taskview) #week .chosen{background:linear-gradient(160deg,#ffcee4,#c0a4fa);box-shadow:0 3px 15px #db89eb38}
+main.home #horizon{background:linear-gradient(115deg,#15152e,#302344 72%,#643954)}
+main.home #fast button{background:linear-gradient(140deg,#22203e,#111326);border-color:#e7dcff24}
+main.home #quickTask,main.taskview #add{background:linear-gradient(120deg,#ffd0e4,#bda9fa);color:#251934;box-shadow:0 5px 22px #ba80f225;font-weight:700}
+main.home #quickTask svg{color:#482954}
+main.taskview #add{min-height:44px;padding:11px 19px;border-radius:17px}
+main.taskview #title{font:italic 32px Georgia;color:#f5eaff}
+#taskScope{display:none}
+main.taskview #taskScope:not([hidden]){display:inline-flex;background:#141528;padding:4px;border-radius:17px;border:1px solid #ffffff16;gap:4px}
+#taskScope button{min-height:38px;padding:7px 17px;font-size:14px;color:#cbc6de;border-radius:13px}
+#taskScope [aria-pressed=true]{background:#393151;color:#ffe0f1}
+.taskview #list .sub{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#c3b9e4;margin:22px 4px 9px}
+.taskview #list .line{background:linear-gradient(105deg,#1e203a,#131426);border:1px solid #c6b8fa24;border-radius:19px;margin:9px 0;min-height:64px;box-shadow:inset 0 1px #ffffff08,0 5px 16px #02041233}
+.taskview .tick{min-width:44px;min-height:44px}
+.taskview .tick span{border-radius:50%;border-color:#e2b3eb}
+.taskview .tick.done span{border-color:#90dece}
+.taskview #list .line:has(.done){background:#111323;border-color:#ffffff10}
+.taskview .done+.edit{color:#a7a6bf}
+.taskview .edit small{color:#ffc2dd}
+.taskview #list .empty{background:radial-gradient(ellipse at top,#39315b66,transparent),#111323;border:1px dashed #cabaff38;text-align:center;padding:28px 16px}
+.taskview.pendingOnly #list .line:has(.done),.taskview.pendingOnly #list .groupDone{display:none}
+.taskview.pendingOnly #list.allDone:after{content:'All caught up for this day';display:block;text-align:center;color:#a1e6dd;padding:24px}`
+const scope=document.createElement('div')
+scope.id='taskScope'
+scope.innerHTML='<button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Pending</button>'
+const [every,pending]=scope.children
+const taskList=$('#list')
+taskList.before(scope)
+function setScope(enabled){
+ main.classList.toggle('pendingOnly',enabled)
+ every.setAttribute('aria-pressed',String(!enabled))
+ pending.setAttribute('aria-pressed',String(enabled))
+}
+every.onclick=()=>setScope(false)
+pending.onclick=()=>setScope(true)
+function refreshScope(){
+ if(!main.classList.contains('taskview'))return
+ const rows=taskList.querySelectorAll('.line')
+ scope.hidden=!rows.length
+ if(scope.hidden)setScope(false)
+ const left=taskList.querySelectorAll('.tick:not(.done),[data-move]').length
+ pending.textContent='Pending · '+left
+ taskList.classList.toggle('allDone',rows.length>0&&!left)
+ for(const label of taskList.querySelectorAll('.sub')){
+ let row=label.nextElementSibling,done=true
+ while(row&&!row.classList.contains('sub')){
+ if(!row.querySelector('.done'))done=false
+ row=row.nextElementSibling
+ }
+ label.classList.toggle('groupDone',done)
+ }
+}
+new MutationObserver(refreshScope).observe(taskList,{childList:true})
+
 function mark(id){
+ main.classList.toggle('taskview',id==='tasks')
+ setScope(false)
  page=id;main.classList.toggle('home',id==='home');main.classList.toggle('notes',id==='files')
  for(const b of nav.children){if(b.id===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
 }
