@@ -154,7 +154,7 @@ weather.onclick=()=>{
  },fail,{timeout:10000,maximumAge:60000})
 }
 function weatherPanel(){
- form.innerHTML='<div class=row><h2>Current weather</h2><button type=button id=close>Done</button></div><p class=sub>Auto-detects on open with permission and refreshes every 15 minutes while visible. Choose a city to pin it. Searches or rounded coordinates go to <a href="https://open-meteo.com/" target=_blank rel=noopener>Open-Meteo</a>.</p><label>City<input name=city placeholder="Search for a city"></label><div class=tools><button type=button id=locate>Use my location</button><button class=primary>Search</button></div><div id=results role=status></div>'+(place?'<button type=button id=refresh>Refresh now</button><button type=button class=danger id=forget>Forget location</button>':'');
+ form.innerHTML='<div class=row><h2>Current weather</h2><button type=button id=close>Done</button></div><label>City<input name=city placeholder="Search for a city"></label><div class=tools><button type=button id=locate>Use my location</button><button class=primary>Search</button></div><div id=results role=status></div>'+(place?'<button type=button id=refresh>Refresh now</button><button type=button class=danger id=forget>Forget location</button>':'');
  if(place&&automatic(place))$('#close').parentElement.insertAdjacentHTML('afterend','<p>Approximate location · '+Number(place.lat).toFixed(2)+', '+Number(place.lon).toFixed(2)+'</p>')
  let results=$('#results');$('#close').onclick=()=>dialog.close();
  if(place){$('#refresh').onclick=()=>{dialog.close();refreshWeather()};$('#forget').onclick=()=>{++geoSequence;localStorage.setItem('mh.geo','off');place=null;localStorage.removeItem('mh.place');dialog.close();update()}}
