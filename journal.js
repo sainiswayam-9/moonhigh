@@ -12,12 +12,21 @@ main.diary #title{font:italic 36px Georgia;color:#f6dcff}
 .jcard img{width:100%;max-height:200px;object-fit:cover;border-radius:14px;margin-top:12px}
 .jintro{padding:26px 20px;border-radius:24px;background:radial-gradient(circle at 90% 10%,#ffd3e9 0 12px,#f59dc244 13px,transparent 80px),linear-gradient(125deg,#6445a1,#343769);margin-top:20px}
 .jintro h2{font:italic 25px/1.3 Georgia;max-width:80%;margin-bottom:18px}
+#jcal{background:#bbabff10;border:1px solid #ffffff21;border-radius:22px;padding:8px;margin-top:12px}
+#jcal .row{display:flex;justify-content:space-between;align-items:center}
+#jcal button{position:relative;background:transparent;color:white;border:0;border-radius:13px;padding:0;height:34px;font-size:14px}
+#jcal .row button{width:42px;font-size:24px}
+.jgrid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px}
+.jgrid small{color:#c3b8db;padding:5px 0}
+#jcal [aria-current]{box-shadow:inset 0 0 0 1px #efbbff}
+#jcal [aria-pressed=true]{background:#ffcae8;color:#281735}
+#jcal .filled:after{content:'';position:absolute;bottom:2px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#fa69ad}
 #jdate{min-width:0;width:100%}
 #form textarea{line-height:1.55}
 `
 document.head.append(jstyle)
 function entryFields(n){
- return '<label>Entry date<input id=jdate type=date name=date required value="'+esc(n.date)+'"></label><label>Category<select name=kind>'+['Note','Learning','Meeting','Song','Reflection','Apple Journal'].map(k=>'<option '+(n.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label><input type=checkbox name=star '+(n.star?'checked':'')+'>Bookmark</label>'
+ return '<label>Entry date<input id=jdate type=date name=date readonly required value="'+esc(n.date)+'"></label><label>Category<select name=kind>'+['Note','Learning','Meeting','Song','Reflection','Apple Journal'].map(k=>'<option '+(n.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label><input type=checkbox name=star '+(n.star?'checked':'')+'>Bookmark</label>'
 }
 function enableDictation(){
  const b=document.createElement('button');b.type='button';b.id='dictate';b.textContent='Dictate'
@@ -41,22 +50,40 @@ function enableDictation(){
  dialog.addEventListener('close',()=>rec?.abort(),{once:true})
 }
 let bookmarks=false,images=[]
+function daily(rows){
+ const days=new Map()
+ for(const r of [...rows].sort((a,b)=>(a.created||a.added||0)-(b.created||b.added||0))){
+ const n=days.get(r.date)
+ if(!n){days.set(r.date,{title:'',body:'',files:[],updated:r.added||r.created,...r,sources:r.sources||[r.source].filter(Boolean)});continue}
+ n.body=[n.body,r.title,r.body].filter(Boolean).join('\n\n')
+ n.files=n.files.concat(r.files||[])
+ n.sources=n.sources.concat(r.sources||[r.source].filter(Boolean))
+ n.star=!!(n.star||r.star)
+ n.updated=Math.max(n.updated||0,r.updated||r.added||0)
+ }
+ return [...days.values()]
+}
+const baseWrite=writeNote
+writeNote=function(item,isEntry=false){
+ if(isEntry&&ready)item=entries().find(n=>n.date===(item?.date||selected))
+ return baseWrite(item,isEntry)
+}
 function entries(){
  const records=shelf.journal||[],hidden=new Set([...(shelf.retired||[]),...records.map(n=>n.id)])
- return records.concat(db.notes.filter(n=>!hidden.has(n.id)))
+ return daily(records.concat(db.notes.filter(n=>!hidden.has(n.id))))
 }
 function saveEntry(n,added,removed,discard=false){
- const records=(shelf.journal||[]).filter(r=>r.id!==n.id)
+ const records=(shelf.journal||[]).filter(r=>r.date!==n.date)
  if(!discard){n.star=!!form.elements.star.checked;records.unshift(n);selected=n.date}
  bookmarks=false;$('#search').value=''
  const retired=new Set(shelf.retired||[])
- if(db.notes.some(r=>r.id===n.id))retired.add(n.id)
+ for(const r of db.notes)if(r.date===n.date)retired.add(r.id)
  commit({...shelf,journal:records,retired:[...retired]},added,removed)
 }
 const originalRender=render
 render=function(){
  images.forEach(u=>URL.revokeObjectURL(u));images=[]
- $('#jtools')?.remove()
+ $('#jtools')?.remove();$('#jcal')?.remove()
  const active=journal&&!inNotes
  $('main').classList.toggle('diary',active)
  originalRender()
@@ -64,14 +91,15 @@ render=function(){
  const list=$('#list')
  if(!ready){list.textContent='Opening journal…';return}
  const q=$('#search').value.toLowerCase()
- const records=entries().filter(n=>(!bookmarks||n.star)&&[n.title,n.body,n.date,n.kind].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||b.added)-(a.created||a.added))
- list.insertAdjacentHTML('beforebegin','<div id=jtools><button id=jall aria-pressed="'+!bookmarks+'">All entries</button><button id=jstar aria-pressed="'+bookmarks+'">★ Saved</button><button id=jimport>Import Apple ZIP</button></div>')
- $('#jall').onclick=()=>{bookmarks=false;render()}
+ const all=entries();journalCalendar(list,all)
+ const records=all.filter(n=>(q||bookmarks||n.date===selected)&&(!bookmarks||n.star)&&[n.title,n.body,n.date,n.kind].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||b.added)-(a.created||a.added))
+ list.insertAdjacentHTML('beforebegin','<div id=jtools><button id=jall aria-pressed="'+(!bookmarks&&!q&&selected===today())+'">Today</button><button id=jstar aria-pressed="'+bookmarks+'">★ Saved</button><button id=jimport>Import Apple ZIP</button></div>')
+ $('#jall').onclick=()=>{bookmarks=false;go(today())}
  $('#jstar').onclick=()=>{bookmarks=true;render()}
  $('#jimport').onclick=importApple
  list.innerHTML=''
  if(!records.length){
- list.innerHTML=q||bookmarks?'<p class=empty>No matching entries.</p>':'<div class=jintro><h2>What do you want to remember about today?</h2><button class=primary>Write a reflection</button></div>'
+ list.innerHTML=q||bookmarks?'<p class=empty>No matching entries.</p>':'<div class=jintro><h2>What do you want to remember about '+esc(fmt(day(selected),{month:'short',day:'numeric'}))+'?</h2><button class=primary>Write a reflection</button></div>'
  if(list.querySelector('button'))list.querySelector('button').onclick=()=>edit()
  }
  for(const n of records){
@@ -85,6 +113,27 @@ render=function(){
  r.onsuccess=()=>{if(card.isConnected&&r.result){let im=new Image();im.alt='';im.src=URL.createObjectURL(r.result);images.push(im.src);card.append(im)}}
  }
  }
+}
+function journalCalendar(list,all){
+ const filled=new Set(all.map(n=>n.date)),d=day(selected)
+ d.setDate(1)
+ const month=d.getMonth(),box=document.createElement('section')
+ box.id='jcal'
+ box.innerHTML='<div class=row><button aria-label="Previous month">‹</button><strong>'+fmt(d,{month:'long',year:'numeric'})+'</strong><button aria-label="Next month">›</button></div><div class=jgrid>'+[...'SMTWTFS'].map(x=>'<small>'+x+'</small>').join('')+'</div>'
+ const choose=k=>{bookmarks=false;go(k)}
+ box.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>choose(key(new Date(d.getFullYear(),month+(i?1:-1),1))))
+ while(d.getMonth()===month){
+ const k=key(d),b=document.createElement('button')
+ b.textContent=d.getDate()
+ if(d.getDate()===1)b.style.gridColumnStart=d.getDay()+1
+ b.setAttribute('aria-label',k+(filled.has(k)?', has journal':''))
+ b.setAttribute('aria-pressed',k===selected)
+ if(filled.has(k))b.className='filled'
+ if(k===today())b.setAttribute('aria-current','date')
+ b.onclick=()=>choose(k)
+ box.lastChild.append(b);d.setDate(d.getDate()+1)
+ }
+ list.before(box)
 }
 if(journal)render()
 function importApple(){
@@ -106,7 +155,7 @@ function importApple(){
  return true}})
  const media=new Map(Object.keys(contents).map(path=>[path.split('/').pop(),path]))
  const types={png:'image/png',heic:'image/heic',heif:'image/heif',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',mov:'video/quicktime',mp4:'video/mp4',m4a:'audio/mp4',mp3:'audio/mpeg',aac:'audio/aac',wav:'audio/wav',webm:'video/webm'}
- const rows=[],added=new Map(),known=new Set(entries().map(n=>n.source).filter(Boolean))
+ const rows=[],added=new Map(),known=new Set(entries().flatMap(n=>n.sources).filter(Boolean))
  let skipped=0,duplicate=0,missing=0
  for(const [path,bytes] of Object.entries(contents)){
  if(!/\.html?$/i.test(path))continue
@@ -150,7 +199,7 @@ function importApple(){
  const p=document.createElement('p');p.className='note';p.textContent=n.date+' · '+(n.title||n.body||'Media').slice(0,70)+' · '+n.files.length+' files';preview.append(p)
  }
  ok.hidden=false
- ok.onclick=()=>{bookmarks=false;$('#search').value='';commit({...shelf,journal:rows.concat(shelf.journal||[])},added)}
+ ok.onclick=()=>{bookmarks=false;$('#search').value='';commit({...shelf,journal:daily(rows.concat(shelf.journal||[]))},added)}
  }catch(e){err.textContent=e.message||'Choose a Journal export ZIP.'}finally{pick.disabled=false}
  }
 }
