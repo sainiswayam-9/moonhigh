@@ -105,7 +105,7 @@ document.addEventListener('visibilitychange',refreshHome)
 refreshHome()
 
 let page='home'
-style.textContent+=`\nbody:has(main:is(.home,.taskview)){background:radial-gradient(ellipse at 90% 0%,#201940,transparent 50%),linear-gradient(155deg,#090c1b,#070813 72%,#100c22);background-attachment:fixed}
+style.textContent+=`\nbody:has(main){background:radial-gradient(ellipse at 90% 0%,#201940,transparent 50%),linear-gradient(155deg,#090c1b,#070813 72%,#100c22);background-attachment:fixed}
 main:is(.home,.taskview) #hero{background:radial-gradient(ellipse at 85% 112%,#ae508d88,transparent 41%),radial-gradient(ellipse at 83% 22%,#403e89,transparent 53%),linear-gradient(120deg,#10152e,#201937);border:1px solid #c8c4ff36;box-shadow:inset 0 1px #eceaff1c,0 16px 44px #02031266}
 main:is(.home,.taskview) #day{font:italic clamp(36px,10vw,52px)/1.1 Georgia;color:#fff5fe;letter-spacing:-1.4px;margin:8px 0 14px}
 main:is(.home,.taskview) #count{color:#e7e2ff;font-weight:500}
@@ -135,6 +135,31 @@ main.taskview #taskScope:not([hidden]){display:inline-flex;background:#141528;pa
 .taskview #list .empty{background:radial-gradient(ellipse at top,#39315b66,transparent),#111323;border:1px dashed #cabaff38;text-align:center;padding:28px 16px}
 .taskview.pendingOnly #list .line:has(.done),.taskview.pendingOnly #list .groupDone{display:none}
 .taskview.pendingOnly #list.allDone:after{content:'All caught up for this day';display:block;text-align:center;color:#a1e6dd;padding:24px}`
+style.textContent+=`\nbody{--mh-panel:linear-gradient(110deg,#1e203a,#131426);--mh-action:linear-gradient(120deg,#ffd0e4,#bda9fa);--mh-edge:1px solid #c6b8fa29;--mh-shadow:inset 0 1px #ffffff0b,0 6px 18px #02041233}
+body #drawer{background:radial-gradient(ellipse at top left,#51357966,transparent 55%),linear-gradient(155deg,#151633f7,#090c1bf7);border-right:var(--mh-edge)}
+body #drawer [aria-current=page]{background:#393151;color:#ffe0f1}
+main:is(.diary,.notes) #search{color:#f3efff;border:var(--mh-edge);background:#12152a;border-radius:17px;padding:14px;width:100%;font-size:16px}
+main:is(.diary,.notes) #search::placeholder{color:#bcb9d3}
+main.diary #jcal{background:radial-gradient(ellipse at 90% 0%,#45388366,transparent 60%),var(--mh-panel);border:var(--mh-edge);box-shadow:var(--mh-shadow);border-radius:24px}
+main.diary #jcal .jnav select{background:#111429;color:#f5eaff;border:var(--mh-edge)}
+main.diary #jcal button.filled{background:linear-gradient(145deg,#7752a9,#523980)}
+main.diary #jcal button[aria-current]{background:#ffcae8;color:#281735;box-shadow:0 2px 14px #ff9bc830}
+main.diary #jtools button,main.notes .nfbar button,#form :is(#record,#attach,#dictate,#bridge,#test){background:#201f39;border:var(--mh-edge);color:#e5d9ff;border-radius:16px;min-height:44px}
+main.diary #jtools button[aria-pressed=true]{background:#423353;color:#ffdaed;border-color:#ffaacf66}
+main.diary .jintro{background:radial-gradient(circle at 89% 17%,#ffe0ee 0 9px,#cf7ab43d 10px,transparent 65px),linear-gradient(120deg,#171b36,#312350);border:var(--mh-edge);box-shadow:var(--mh-shadow)}
+main.diary .jcard,main.notes .nfgrid button[aria-pressed=false],main.notes #folders:not([hidden])~#list .note,#form .note{background:var(--mh-panel);border:var(--mh-edge);box-shadow:var(--mh-shadow);border-radius:20px}
+main.notes .nfgrid button[aria-pressed=true]{background:linear-gradient(135deg,#393156,#201b3b);box-shadow:inset 0 1px #ffffff1f,0 6px 20px #946bea1c}
+body dialog:has(#form){background:radial-gradient(ellipse at 95% 0%,#342554,transparent 48%),linear-gradient(155deg,#151932,#0c0f21);border:1px solid #c6b8fa38;box-shadow:0 24px 70px #020311aa,inset 0 1px #ffffff0e;border-radius:26px;color:#f7f3ff;color-scheme:dark}
+body dialog:has(#form)::backdrop{background:#030411bc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#form h2{font:italic 28px/1.2 Georgia;color:#f5eaff}
+#form :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea){background:#0b0f22cc;color:#f6f3ff;border:var(--mh-edge);border-radius:15px;font-size:16px}
+#form :is(input,textarea,select):focus{outline:2px solid #bca6ef;outline-offset:1px}
+#form input[type=checkbox]{accent-color:#f4b8e0}
+#form :is(#cancel,#back,#doneMenu){color:#ffcae8;min-height:44px}
+#form .note small,#form #bridge span{color:#ffc2dd}
+main.diary .primary,main.notes #add,body #form button.primary,body #form #saveNote.primary{background:var(--mh-action);color:#251934;box-shadow:0 5px 22px #ba80f225;border-radius:17px;min-height:44px;font-weight:700}
+main.diary #add:disabled{opacity:.45;box-shadow:none}
+#form #alarmJournal.primary{background:#302745;color:#f7d7f0;border:1px solid #e0a6dd50;box-shadow:none}`
 const scope=document.createElement('div')
 scope.id='taskScope'
 scope.innerHTML='<button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Pending</button>'
