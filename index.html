@@ -426,4 +426,146 @@ html[data-look=plum] main.home #fast #quickTask,html[data-look=plum] main #add{b
   markLook();$('#back').onclick=()=>dialog.close();dialog.showModal()
  }
 }
+</script><style>#form #downloadBackup:not([hidden]){display:block;background:var(--mh-action);padding:15px;color:#241638;font-weight:650;text-align:center;border-radius:15px}#form #backupInfo{line-height:1.6;color:#eadfff;font-size:15px}#form #restoreNow[hidden],#form #downloadBackup[hidden]{display:none}#form #restoreNow{width:100%;margin-top:12px}</style><script>
+{
+const backupKey='moonhigh.preview.v1'
+const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)
+const validDay=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&key(day(x))===x
+const validTime=x=>!x||typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x)
+function check(ok){if(!ok)throw Error('Invalid or incomplete Moonhigh backup.')}
+function validatePack(p){
+ check(p?.format==='Moonhigh-1'&&Number.isFinite(p.created)&&validTime(p.evening))
+ for(const group of [p.tasks,p.folders,p.notes,p.journal]){
+ check(Array.isArray(group))
+ const ids=new Set()
+ for(const n of group){check(validId(n.id)&&!ids.has(n.id));ids.add(n.id)}
+ }
+ for(const t of p.tasks)check(typeof t.title==='string'&&validDay(t.date)&&validTime(t.at)&&[t.skip,t.done].every(a=>Array.isArray(a)&&a.every(validDay)))
+ for(const f of p.folders)check(typeof f.name==='string')
+ const refs=new Map()
+ for(const n of [...p.notes,...p.journal]){
+ check(typeof n.body==='string'&&typeof n.title==='string'&&Array.isArray(n.files)&&(!n.sources||Array.isArray(n.sources)))
+ for(const f of n.files){
+ check(validId(f.id)&&typeof f.name==='string'&&typeof f.type==='string'&&/^(image|audio|video)\//.test(f.type))
+ refs.set(f.id,f)
+ }
+ }
+ check(p.notes.every(n=>!n.folder||p.folders.some(f=>f.id===n.folder)))
+ check(p.journal.every(n=>validDay(n.date))&&new Set(p.journal.map(n=>n.date)).size===p.journal.length)
+ return refs
+}
+function currentPack(){
+ return {format:'Moonhigh-1',created:Date.now(),tasks:db.tasks,evening:db.evening||'',folders:shelf.folders,notes:shelf.notes,journal:entries()}
+}
+async function digest(blob){
+ const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+}
+async function encodePack(p,read){
+ const media=[],parts=[]
+ for(const [id] of validatePack(p)){
+ const blob=await read(id)
+ check(blob?.size>0)
+ media.push({id,size:blob.size,hash:await digest(blob)});parts.push(blob)
+ }
+ const header=new Blob([JSON.stringify({...p,media})]);check(header.size+78<64000000)
+ const line='MH01'+String(header.size).padStart(10,'0')+await digest(header)
+ return new Blob([line,header,...parts],{type:'application/octet-stream'})
+}
+async function decodePack(file){
+ const line=await file.slice(0,78).text()
+ check(/^MH01\d{10}[a-f0-9]{64}$/.test(line))
+ let pos=78+Number(line.slice(4,14))
+ check(pos<=file.size&&pos<64000000)
+ const header=file.slice(78,pos)
+ check(await digest(header)===line.slice(14))
+ const p=JSON.parse(await header.text()),refs=validatePack(p),files=new Map()
+ check(Array.isArray(p.media)&&p.media.length===refs.size)
+ for(const {id,size,hash} of p.media){
+ check(refs.has(id)&&!files.has(id)&&Number.isSafeInteger(size)&&size>0&&pos+size<=file.size)
+ const part=file.slice(pos,pos+size,refs.get(id).type)
+ check(await digest(part)===hash);files.set(id,part);pos+=size
+ }
+ check(pos===file.size)
+ return {p,files}
+}
+function planImport({p,files}){
+ const old=currentPack(),fresh=(a,b)=>a.filter(x=>!b.some(y=>y.id===x.id))
+ const tasks=fresh(p.tasks,old.tasks),notes=fresh(p.notes,old.notes)
+ const journal=fresh(p.journal,old.journal).filter(n=>!old.journal.some(x=>x.date===n.date)&&!(shelf.retired||[]).includes(n.id))
+ const folders=[...shelf.folders],links=new Map(),added=new Map()
+ for(const f of p.folders){
+ const match=folders.find(x=>x.id===f.id||x.name.toLowerCase()===f.name.toLowerCase())
+ if(!match)folders.push(f)
+ links.set(f.id,match?.id||f.id)
+ }
+ function copy(n){return {...n,files:n.files.map(f=>{const id=uid();added.set(id,files.get(f.id));return {...f,id}})}}
+ const next={...shelf,folders,notes:shelf.notes.concat(notes.map(n=>({...copy(n),folder:links.get(n.folder)||''}))),journal:(shelf.journal||[]).concat(journal.map(copy))}
+ const nextDB={...db,tasks:db.tasks.concat(tasks),evening:db.evening||p.evening||''}
+ return {next,nextDB,added,tasks,notes,journal,folderCount:folders.length-shelf.folders.length}
+}
+function readMedia(id){
+ return new Promise((resolve,reject)=>{
+ const req=storeDB.transaction('attachments').objectStore('attachments').get(id)
+ req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
+ })
+}
+function applyImport({next,nextDB,added}){
+ return new Promise((resolve,reject)=>{
+ const previous=localStorage.getItem(backupKey)
+ const tx=storeDB.transaction(['records','attachments'],'readwrite')
+ let written=false
+ tx.onabort=()=>{try{if(written){if(previous===null)localStorage.removeItem(backupKey);else localStorage.setItem(backupKey,previous)}}finally{reject(Error('Restore failed. Check free space.'))}}
+ tx.oncomplete=()=>{db=nextDB;shelf=next;resolve()}
+ try{
+ for(const [id,blob] of added)tx.objectStore('attachments').add(blob,id)
+ const req=tx.objectStore('records').put(next,'shelf')
+ req.onsuccess=()=>{try{localStorage.setItem(backupKey,JSON.stringify(nextDB));written=true}catch{tx.abort()}}
+ }catch{tx.abort()}
+ })
+}
+const button=document.createElement('button')
+button.type='button';button.textContent='Backup & Restore';$('#preferences').append(button)
+button.onclick=()=>{
+ form.onsubmit=e=>e.preventDefault()
+ form.innerHTML='<div class=row><h2>Backup &amp; Restore</h2><button type=button id=back>Done</button></div><p class=sub>Tasks, reminder times, folders, notes, journals and media on this device. Files are not encrypted. Keep them private.</p><button type=button class=themePick id=makeBackup>Create backup</button><a id=downloadBackup hidden>Save backup to Files</a><button class=themePick type=button id=chooseBackup>Restore from file</button><input type=file hidden id=backupFile><p id=backupInfo role=status></p><button type=button hidden class=primary id=restoreNow>Restore missing items</button>'
+ const info=$('#backupInfo'),make=$('#makeBackup'),link=$('#downloadBackup'),choose=$('#chooseBackup'),pick=$('#backupFile'),restore=$('#restoreNow'),back=$('#back')
+ let url,plan
+ function busy(on){make.disabled=choose.disabled=restore.disabled=back.disabled=on}
+ function reset(){restore.hidden=true;link.hidden=true;plan=null;if(url)URL.revokeObjectURL(url)}
+ function error(e){info.textContent=e.message||'Unable to read backup.'}
+ back.onclick=()=>dialog.close()
+ dialog.addEventListener('close',reset,{once:true})
+ make.onclick=async()=>{
+ reset();busy(true);info.textContent='Preparing backup…'
+ try{
+ if(!ready)throw Error('Storage is still opening. Try again in a moment.')
+ const blob=await encodePack(currentPack(),readMedia)
+ if(!info.isConnected||!dialog.open)return
+ url=URL.createObjectURL(blob);link.href=url;link.download='Moonhigh-'+today()+'.moonhigh';link.hidden=false
+ info.textContent='Ready. Tap Save backup to Files and keep the .moonhigh file.'
+ }catch(e){error(e)}finally{busy(false)}
+ }
+ choose.onclick=()=>{reset();pick.value='';pick.click()}
+ pick.onchange=async()=>{
+ const file=pick.files[0];if(!file)return
+ busy(true);info.textContent='Checking backup…'
+ try{
+ if(!ready)throw Error('Storage is still opening. Try again in a moment.')
+ const pack=await decodePack(file)
+ plan=planImport(pack)
+ const {tasks,notes,journal,added,folderCount,nextDB}=plan
+ const evening=!db.evening&&nextDB.evening
+ info.textContent=new Date(pack.p.created).toLocaleDateString()+' · To add: '+tasks.length+' tasks, '+folderCount+' folders, '+notes.length+' notes, '+journal.length+' journal days, '+added.size+' attachments'+(evening?' and a daily reminder at '+evening:'')+'. Existing items and journal dates stay unchanged. Notification permissions are separate.'
+ restore.hidden=!(tasks.length+notes.length+journal.length+folderCount||evening)
+ }catch(e){error(e)}finally{busy(false)}
+ }
+ restore.onclick=async()=>{
+ if(!plan)return
+ busy(true);info.textContent='Restoring…'
+ try{await applyImport(plan);reset();render();info.textContent='Restore complete. Existing items kept.'}catch(e){error(e)}finally{busy(false)}
+ }
+ dialog.showModal()
+}
+}
 </script></html>
