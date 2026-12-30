@@ -4,7 +4,7 @@
 #hero canvas {pointer-events:none}
 </style>
 <main><header><button id=brand aria-label="Moonhigh · Go to today"><svg viewBox="0 0 44 44" width="42" height="42" aria-hidden="true"><defs><linearGradient id="pearl" x2=".8" y2="1"><stop stop-color="#fff5fd"/><stop offset=".54" stop-color="#dbbaff"/><stop offset="1" stop-color="#83e2ff"/></linearGradient></defs><path fill="url(#pearl)" d="M25 5A17 17 0 1 0 39 27A14 14 0 0 1 25 5Z"/><ellipse cx="22" cy="23" rx="22" ry="5.2" transform="rotate(-32 22 23)" stroke="#ffcee9" fill="none"/><path fill="#ff91ce" d="M33 4Q34 11 40 11Q34 12 33 19Q32 12 26 11Q32 11 33 4"/><circle cx="5" cy="34" r="2.6" fill="#ff75b8"/></svg><span>Moon<em>high</em></span></button><div class=line style="margin:0;padding:0;background:none;border:0"><button aria-label=Settings id=settings><svg width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 7h5m5 0h10M2 17h11m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></div></header>
-<div id=hero><canvas aria-hidden="true"></canvas><canvas id="luna" aria-hidden="true"></canvas><label id="pickDay"><small id=stamp></small><input type=date id=date aria-label="Choose date"></label><h1 id=day></h1><small id=count></small><progress max=1 value=0></progress></div>
+<div id=hero><canvas aria-hidden="true"></canvas><canvas id="luna" aria-hidden="true"></canvas><div class="calendarStamp"><label id="pickDay"><small id=stamp></small><input type=date id=date aria-label="Choose date"></label><select id="calendarYear" aria-label="Choose year"></select></div><h1 id=day></h1><small id=count></small><progress max=1 value=0></progress></div>
 <div id=week></div>
 <nav><button id=tasks>Tasks</button><button id=journal>Journal</button><button id=files>Notes</button></nav>
 <div class="row heading"><h2 id=title></h2><button class=primary id=add></button></div>
@@ -67,10 +67,24 @@ frame(performance.now())
 }
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',sky);
 new ResizeObserver(sky).observe($('#hero'));
+function updateCalendarYear(d){
+ const picker=$('#calendarYear'),year=d.getFullYear()
+ if(!picker.options.length||!Array.from(picker.options).some(o=>Number(o.value)===year)){
+ picker.replaceChildren()
+ for(let y=Math.max(year,new Date().getFullYear()+100);y>=Math.min(year,1900);y--)picker.add(new Option(String(y),y))
+ }
+ picker.value=String(year)
+ picker.onchange=()=>{
+ const old=day(selected),y=Number(picker.value),m=old.getMonth()
+ const date=new Date(y,m,1,12)
+ date.setDate(Math.min(old.getDate(),new Date(y,m+1,0,12).getDate()))
+ go(key(date))
+ }
+}
 function go(k){if(!k)return;selected=k;$('#search').value='';render()}
 function available(k){return db.tasks.filter(t=>(t.date===k||t.daily&&t.date<=k)&&!t.skip.includes(k)).sort((a,b)=>(a.at||'z').localeCompare(b.at||'z'))}
 var inNotes=false;function render(){if(inNotes)return drawNotes();let d=day(selected),all=available(selected),done=all.filter(t=>t.done.includes(selected)).length;
-$('#date').value=selected;$('#stamp').textContent=fmt(d,{weekday:'long',month:'long',day:'numeric'});$('#day').textContent=selected===today()?'Today':selected===offset(today(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric'});$('#count').textContent=done+' of '+all.length+' tasks complete';$('progress').value=done/(all.length||1);
+$('#date').value=selected;updateCalendarYear(d);$('#stamp').textContent=fmt(d,{weekday:'long',month:'long',day:'numeric'});$('#day').textContent=selected===today()?'Today':selected===offset(today(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric'});$('#count').textContent=done+' of '+all.length+' tasks complete';$('progress').value=done/(all.length||1);
 let week='<button id=prev aria-label="Previous week">‹</button>';for(let i=-3;i<=3;i++){let k=offset(selected,i),v=day(k);week+='<button data-date="'+k+'" class="'+(i===0?'chosen':'')+'"><span>'+fmt(v,{weekday:'short'})+'</span>'+v.getDate()+'</button>'}$('#week').innerHTML=week+'<button id=next aria-label="Next week">›</button>';
 $('#tasks').className=journal?'':'active';$('#journal').className=journal?'active':'';$('#search').hidden=!journal;$('#title').textContent=journal?'Journal':'My tasks';$('#add').textContent=journal?'+ New entry':'+ Add task';
 $('#folders').hidden=true;$('#files').className='';$('#search').placeholder='Search all journal entries';let html='';if(journal){let q=$('#search').value.toLowerCase().trim();for(let n of db.notes.filter(n=>q?(n.body+' '+n.kind).toLowerCase().includes(q):n.date===selected).sort((a,b)=>b.added-a.added)){html+='<button class=note data-edit="'+n.id+'"><small>'+n.kind+' · '+time(n.added)+(n.edited?' · Edited':'')+'</small>'+esc(n.body)+'</button>'}if(!html)html='<div class=empty>'+(q?'No matches':'A blank page for your thoughts, meetings and songs.')+'</div>'}
@@ -475,7 +489,7 @@ async function encodePack(p,read){
  const line='MH01'+String(header.size).padStart(10,'0')+await digest(header)
  return new Blob([line,header,...parts],{type:'application/octet-stream'})
 }
-async function decodePack(file){
+async function decodePack(file,progress=()=>{}){
  const line=await file.slice(0,78).text()
  check(/^MH01\d{10}[a-f0-9]{64}$/.test(line))
  let pos=78+Number(line.slice(4,14))
@@ -487,7 +501,7 @@ async function decodePack(file){
  for(const {id,size,hash} of p.media){
  check(refs.has(id)&&!files.has(id)&&Number.isSafeInteger(size)&&size>0&&pos+size<=file.size)
  const part=file.slice(pos,pos+size,refs.get(id).type)
- check(await digest(part)===hash);files.set(id,part);pos+=size
+ check(await digest(part)===hash);files.set(id,part);pos+=size;progress(files.size,p.media.length)
  }
  check(pos===file.size)
  return {p,files}
@@ -531,10 +545,26 @@ const button=document.createElement('button')
 button.type='button';button.textContent='Backup & Restore';$('#preferences').append(button)
 button.onclick=()=>{
  form.onsubmit=e=>e.preventDefault()
- form.innerHTML='<div class=row><h2>Backup &amp; Restore</h2><button type=button id=back>Done</button></div><p class=sub>Tasks, reminder times, folders, notes, journals and media on this device. Files are not encrypted. Keep them private.</p><button type=button class=themePick id=makeBackup>Create backup</button><a id=downloadBackup hidden>Save backup to Files</a><label for=backupFile id=chooseBackup>Restore from file</label><small>Choose a saved .moonhigh backup from Files.</small><input type=file id=backupFile aria-label="Restore from file"><p id=backupInfo role=status></p><button type=button hidden class=primary id=restoreNow>Restore missing items</button>'
+ form.innerHTML='<div class=row><h2>Backup &amp; Restore</h2><button type=button id=back>Done</button></div><div id=backupStart><p class=sub>Tasks, reminder times, folders, notes, journals and media on this device. Files are not encrypted. Keep them private.</p><button type=button class=themePick id=makeBackup>Create backup</button><a id=downloadBackup hidden>Save backup to Files</a><label for=backupFile id=chooseBackup>Restore from file</label><small>Choose a saved .moonhigh backup from Files.</small><input type=file id=backupFile aria-label="Restore from file"></div><div id=backupInfo role=status aria-live=polite></div><button type=button hidden class=primary id=restoreNow>Restore now</button><button type=button id=anotherFile hidden>Choose another file</button>'
  const info=$('#backupInfo'),make=$('#makeBackup'),link=$('#downloadBackup'),pick=$('#backupFile'),restore=$('#restoreNow'),back=$('#back')
- let url,plan
- function busy(on){make.disabled=pick.disabled=restore.disabled=back.disabled=on}
+ const startView=$('#backupStart'),another=$('#anotherFile')
+ let url,plan,summary
+ function stage(active){
+ startView.hidden=active
+ another.hidden=!active
+ dialog.scrollTop=0
+ }
+ another.onclick=()=>{reset();stage(false);info.textContent='';pick.value='';pick.focus()}
+ function display(title,detail,rows=[]){
+ info.replaceChildren()
+ const h=document.createElement('strong');h.textContent=title;info.append(h)
+ for(const [label,count] of rows){
+ const row=document.createElement('div'),num=document.createElement('b')
+ row.className='row';num.textContent=String(count);row.append(label,num);info.append(row)
+ }
+ const p=document.createElement('p');p.textContent=detail;info.append(p)
+ }
+ function busy(on){make.disabled=pick.disabled=restore.disabled=back.disabled=another.disabled=on}
  function reset(){restore.hidden=true;link.hidden=true;plan=null;if(url)URL.revokeObjectURL(url)}
  function error(e){info.textContent=e.message||'Unable to read backup.'}
  back.onclick=()=>dialog.close()
@@ -549,29 +579,87 @@ button.onclick=()=>{
  info.textContent=snapshot.tasks.length+' tasks, '+snapshot.folders.length+' folders, '+snapshot.notes.length+' notes, '+snapshot.journal.length+' journal days and '+validatePack(snapshot).size+' attachments. Tap Save backup to Files.'
  }catch(e){error(e)}finally{busy(false)}
  }
- pick.onclick=()=>{pick.value='';restore.hidden=true;plan=null;info.textContent='Select your .moonhigh file to preview it.'}
- pick.oncancel=()=>{info.textContent='No file selected. Your data is unchanged.'}
+ pick.onclick=()=>{pick.value=''}
  pick.onchange=async()=>{
  const file=pick.files[0];if(!file)return
- reset()
- busy(true);info.textContent='Checking backup…'
+ reset();stage(true);busy(true);another.hidden=true
+ display('Checking backup…',file.name)
  try{
  if(!ready)throw Error('Storage is still opening. Try again in a moment.')
- const pack=await decodePack(file)
+ const pack=await decodePack(file,(i,total)=>{info.textContent='Checking attachments · '+i+' of '+total})
  plan=planImport(pack)
  const {tasks,notes,journal,added,folderCount,nextDB}=plan
  const evening=!db.evening&&nextDB.evening
- info.textContent=new Date(pack.p.created).toLocaleDateString()+' · To add: '+tasks.length+' tasks, '+folderCount+' folders, '+notes.length+' notes, '+journal.length+' journal days, '+added.size+' attachments'+(evening?' and a daily reminder at '+evening:'')+'. Existing items and journal dates stay unchanged. Notification permissions are separate.'
- restore.hidden=!(tasks.length+notes.length+journal.length+folderCount||evening)
- if(restore.hidden)info.textContent='Backup verified. All items are already on this device. Nothing to restore.'
- }catch(e){error(e)}finally{busy(false);info.scrollIntoView({block:'nearest'})}
+ const rows=[['Tasks',tasks.length],['Folders',folderCount],['Notes',notes.length],['Journal days',journal.length],['Daily reminder',evening?1:0]]
+ const count=rows.reduce((a,x)=>a+x[1],0)
+ const skipped=pack.p.tasks.length+pack.p.folders.length+pack.p.notes.length+pack.p.journal.length+Number(!!pack.p.evening)-count
+ if(added.size)rows.push(['Attachments included',added.size])
+ const date=new Date(pack.p.created).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
+ summary=rows.filter(x=>x[1])
+ const kept=skipped?skipped+' existing '+(skipped===1?'item':'items')+' will be skipped. ':''
+ if(!count){
+ display('Nothing to restore',skipped?'No new items in this backup. Your existing data is unchanged.':'This backup is empty.')
+ plan=null
+ }else{
+ display('Ready to restore · '+date,kept+'Your current data stays unchanged.'+(evening?' Daily reminder at '+evening+'.':''),summary)
+ restore.textContent='Restore '+count+(count===1?' item':' items')
+ restore.hidden=false
+ }
+ }catch(e){
+ plan=null
+ display('Couldn’t open this backup',!ready?'Wait a moment and try again.':'Choose an original .moonhigh file saved from Moonhigh. Your data is unchanged.')
+ }finally{another.hidden=false;busy(false)}
  }
  restore.onclick=async()=>{
- if(!plan)return
- busy(true);info.textContent='Restoring…'
- try{await applyImport(plan);reset();render();info.textContent='Restore complete. Existing items kept.'}catch(e){error(e)}finally{busy(false)}
+ if(!plan||restore.disabled)return
+ busy(true);restore.hidden=true;another.hidden=true
+ display('Restoring…','Keep Moonhigh open until this finishes.')
+ try{
+ await applyImport(plan)
+ }catch(e){
+ display('Restore didn’t finish','Check the available storage on your device and try again.')
+ restore.textContent='Try again';restore.hidden=false;another.hidden=false;busy(false);return
+ }
+ reset();busy(false)
+ display('Restore complete','Your restored items are available on this device. Tap Done to return.',summary)
+ render()
  }
  dialog.showModal()
 }
+}
+</script>
+<style>
+#form #backupInfo:not(:empty){background:var(--mh-panel);border:var(--mh-edge);border-radius:18px;padding:16px;margin-top:14px;overflow-wrap:anywhere}
+#form #backupInfo strong{display:block;font-size:18px;color:#ffdded;margin-bottom:9px}
+#form #backupInfo .row{justify-content:space-between;padding:6px 0;border-bottom:1px solid #ffffff12}
+#form #backupInfo b{color:#acdfe8}
+#form #backupInfo p{margin:10px 0 0;font-size:14px}
+#form #anotherFile{width:100%;min-height:44px;color:#d5caff;margin-top:6px}
+#form #anotherFile[hidden],#form #backupStart[hidden]{display:none}
+</style><style>
+#hero .calendarStamp{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;position:relative;max-width:100%}
+#hero #calendarYear{width:auto;min-width:76px;min-height:36px;padding:5px 7px;margin:0;border:1px solid #ffe3fa52;border-radius:13px;background:#14142cb3;color:#ffd3ec;font:600 16px system-ui;color-scheme:dark}
+#hero #stamp{font-size:clamp(12px,3.4vw,15px)}
+main:is(.home,.taskview) #week{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}</style>
+<script>
+{
+ const strip=$('#week')
+ let origin=null
+ strip.addEventListener('touchstart',e=>{
+ if(!strip.closest('main.home,main.taskview'))return
+ e.stopPropagation()
+ origin=e.touches.length===1?e.touches[0]:null
+ },{passive:true})
+ strip.addEventListener('touchcancel',()=>origin=null)
+ strip.addEventListener('touchend',e=>{
+ if(!origin)return
+ const dx=e.changedTouches[0].clientX-origin.clientX,dy=e.changedTouches[0].clientY-origin.clientY
+ origin=null
+ if(Math.abs(dx)<42||Math.abs(dx)<1.6*Math.abs(dy))return
+ e.stopPropagation();e.preventDefault()
+ go(offset(selected,dx>0?-7:7))
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ strip.animate?.([{transform:'translateX('+(dx>0?-22:22)+'px)',opacity:.55},{transform:'translateX(0)',opacity:1}],{duration:190,easing:'ease-out'})
+ },{passive:false})
 }
 </script></html>
