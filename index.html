@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="color-scheme" content="dark"><meta name="theme-color" media="(display-mode: browser)" content="#090c1b"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="apple-touch-icon" sizes="180x180" href="/moonhigh-180.png"><link rel="icon" type="image/png" href="/moonhigh-192.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><title>Moonhigh</title><link rel="stylesheet" href="/andromeda.css"><style>
+<!doctype html><html lang=en><meta charset=utf-8><meta name="color-scheme" content="dark"><meta name="theme-color" content="#2b224a"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="apple-touch-icon" sizes="180x180" href="/moonhigh-180.png"><link rel="icon" type="image/png" href="/moonhigh-192.png"><link rel="manifest" href="/manifest.webmanifest?v=sky2"><meta name="apple-mobile-web-app-capable" content="yes"><title>Moonhigh</title><link rel="stylesheet" href="/andromeda.css"><style>
 main::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--skyDots) repeat;background-size:360px 420px;opacity:.74;mask-image:radial-gradient(ellipse at center,#0004 5%,#000 78%);-webkit-mask-image:radial-gradient(ellipse at center,#0004 5%,#000 78%)}
 body:has(#drawer[open]) main::after{visibility:hidden}
 @media(prefers-contrast:more){main::after{opacity:.12}}
@@ -720,4 +720,10 @@ main:is(.home,.taskview) #week{touch-action:pan-y pinch-zoom;user-select:none;-w
 html:not(:has(#drawer[open])){background-image:var(--skyDots),var(--skyGlow);background-size:360px 420px,100% 180px,100% 180px;background-repeat:repeat,no-repeat,no-repeat}
 body:not(:has(#drawer[open])) main::after{top:calc(0px - env(safe-area-inset-top,0px));background-image:var(--skyDots),var(--skyGlow);background-position:center top;background-size:360px 420px,100% calc(145px + 2 * env(safe-area-inset-top,0px)),100% calc(145px + 2 * env(safe-area-inset-top,0px));background-repeat:repeat,no-repeat,no-repeat}
 body:not(:has(#drawer[open])) main::before{top:calc(0px - env(safe-area-inset-top,0px))}
-}body{min-height:100dvh}main{padding-top:max(18px,calc(env(safe-area-inset-top,0px) + 8px))}</style></html>
+}body{min-height:100dvh}main{padding-top:max(18px,calc(env(safe-area-inset-top,0px) + 8px))}</style><style>
+@media(display-mode:standalone){
+html,html:not(:has(#drawer[open])){background:#2b224a}
+body:has(main)::before{content:"";position:fixed;pointer-events:none;z-index:1;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 72px);background:linear-gradient(#2b224a 0%,#2b224a 4px,transparent 100%)}
+body:has(main) main header{position:relative;z-index:2}
+}
+</style></html>
