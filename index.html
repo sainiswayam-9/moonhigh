@@ -4,7 +4,7 @@
 #hero canvas {pointer-events:none}
 </style>
 <main><header><button id=brand aria-label="Moonhigh · Go to today"><svg viewBox="0 0 44 44" width="42" height="42" aria-hidden="true"><defs><linearGradient id="pearl" x2=".8" y2="1"><stop stop-color="#fff5fd"/><stop offset=".54" stop-color="#dbbaff"/><stop offset="1" stop-color="#83e2ff"/></linearGradient></defs><path fill="url(#pearl)" d="M25 5A17 17 0 1 0 39 27A14 14 0 0 1 25 5Z"/><ellipse cx="22" cy="23" rx="22" ry="5.2" transform="rotate(-32 22 23)" stroke="#ffcee9" fill="none"/><path fill="#ff91ce" d="M33 4Q34 11 40 11Q34 12 33 19Q32 12 26 11Q32 11 33 4"/><circle cx="5" cy="34" r="2.6" fill="#ff75b8"/></svg><span>Moon<em>high</em></span></button><div class=line style="margin:0;padding:0;background:none;border:0"><button aria-label=Settings id=settings><svg width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 7h5m5 0h10M2 17h11m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></div></header>
-<div id=hero><canvas aria-hidden="true"></canvas><canvas id="luna" aria-hidden="true"></canvas><div class="calendarStamp"><label id="pickDay"><small id=stamp></small><input type=date id=date aria-label="Choose date"></label><select id="calendarYear" aria-label="Choose year"></select></div><h1 id=day></h1><small id=count></small><progress max=1 value=0></progress></div>
+<div id=hero><canvas aria-hidden="true"></canvas><canvas id="luna" aria-hidden="true"></canvas><label id="pickDay"><small id=stamp></small><input type=date id=date aria-label="Choose date"></label><h1 id=day></h1><small id=count></small><progress max=1 value=0></progress></div>
 <div id=week></div>
 <nav><button id=tasks>Tasks</button><button id=journal>Journal</button><button id=files>Notes</button></nav>
 <div class="row heading"><h2 id=title></h2><button class=primary id=add></button></div>
@@ -67,24 +67,10 @@ frame(performance.now())
 }
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',sky);
 new ResizeObserver(sky).observe($('#hero'));
-function updateCalendarYear(d){
- const picker=$('#calendarYear'),year=d.getFullYear()
- if(!picker.options.length||!Array.from(picker.options).some(o=>Number(o.value)===year)){
- picker.replaceChildren()
- for(let y=Math.max(year,new Date().getFullYear()+100);y>=Math.min(year,1900);y--)picker.add(new Option(String(y),y))
- }
- picker.value=String(year)
- picker.onchange=()=>{
- const old=day(selected),y=Number(picker.value),m=old.getMonth()
- const date=new Date(y,m,1,12)
- date.setDate(Math.min(old.getDate(),new Date(y,m+1,0,12).getDate()))
- go(key(date))
- }
-}
 function go(k){if(!k)return;selected=k;$('#search').value='';render()}
 function available(k){return db.tasks.filter(t=>(t.date===k||t.daily&&t.date<=k)&&!t.skip.includes(k)).sort((a,b)=>(a.at||'z').localeCompare(b.at||'z'))}
 var inNotes=false;function render(){if(inNotes)return drawNotes();let d=day(selected),all=available(selected),done=all.filter(t=>t.done.includes(selected)).length;
-$('#date').value=selected;updateCalendarYear(d);$('#stamp').textContent=fmt(d,{weekday:'long',month:'long',day:'numeric'});$('#day').textContent=selected===today()?'Today':selected===offset(today(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric'});$('#count').textContent=done+' of '+all.length+' tasks complete';$('progress').value=done/(all.length||1);
+$('#date').value=selected;$('#stamp').textContent=fmt(d,{weekday:'long',month:'long',day:'numeric'});$('#day').textContent=selected===today()?'Today':selected===offset(today(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric'});$('#count').textContent=done+' of '+all.length+' tasks complete';$('progress').value=done/(all.length||1);
 let week='<button id=prev aria-label="Previous week">‹</button>';for(let i=-3;i<=3;i++){let k=offset(selected,i),v=day(k);week+='<button data-date="'+k+'" class="'+(i===0?'chosen':'')+'"><span>'+fmt(v,{weekday:'short'})+'</span>'+v.getDate()+'</button>'}$('#week').innerHTML=week+'<button id=next aria-label="Next week">›</button>';
 $('#tasks').className=journal?'':'active';$('#journal').className=journal?'active':'';$('#search').hidden=!journal;$('#title').textContent=journal?'Journal':'My tasks';$('#add').textContent=journal?'+ New entry':'+ Add task';
 $('#folders').hidden=true;$('#files').className='';$('#search').placeholder='Search all journal entries';let html='';if(journal){let q=$('#search').value.toLowerCase().trim();for(let n of db.notes.filter(n=>q?(n.body+' '+n.kind).toLowerCase().includes(q):n.date===selected).sort((a,b)=>b.added-a.added)){html+='<button class=note data-edit="'+n.id+'"><small>'+n.kind+' · '+time(n.added)+(n.edited?' · Edited':'')+'</small>'+esc(n.body)+'</button>'}if(!html)html='<div class=empty>'+(q?'No matches':'A blank page for your thoughts, meetings and songs.')+'</div>'}
@@ -636,11 +622,7 @@ button.onclick=()=>{
 #form #backupInfo p{margin:10px 0 0;font-size:14px}
 #form #anotherFile{width:100%;min-height:44px;color:#d5caff;margin-top:6px}
 #form #anotherFile[hidden],#form #backupStart[hidden]{display:none}
-</style><style>
-#hero .calendarStamp{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;position:relative;max-width:100%}
-#hero #calendarYear{width:auto;min-width:76px;min-height:36px;padding:5px 7px;margin:0;border:1px solid #ffe3fa52;border-radius:13px;background:#14142cb3;color:#ffd3ec;font:600 16px system-ui;color-scheme:dark}
-#hero #stamp{font-size:clamp(12px,3.4vw,15px)}
-main:is(.home,.taskview) #week{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}</style>
+</style><style>main:is(.home,.taskview) #week{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}</style>
 <script>
 {
  const strip=$('#week')
