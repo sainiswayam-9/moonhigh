@@ -1,1 +1,1 @@
-{"id":"/","name":"Moonhigh","short_name":"Moonhigh","start_url":"/","scope":"/","display":"standalone","background_color":"#191933","theme_color":"#191933","icons":[{"src":"/moon.svg","sizes":"any","type":"image/svg+xml"}]}
+{"id":"/","name":"Moonhigh","short_name":"Moonhigh","start_url":"/","scope":"/","display":"standalone","background_color":"#191933","theme_color":"#191933","icons":[{"src":"/moonhigh-192.png","sizes":"192x192","type":"image/png"},{"src":"/moonhigh-512.png","sizes":"512x512","type":"image/png"},{"src":"/moon.svg","sizes":"any","type":"image/svg+xml"}]}
