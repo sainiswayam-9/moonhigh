@@ -678,7 +678,7 @@ main:is(.home,.taskview) #week{touch-action:pan-y pinch-zoom;user-select:none;-w
  const dest='translate3d('+(-100-step*100)+'%,0,0)'
  const from=track.style.transform||'translate3d(-100%,0,0)'
  track.style.transform=dest
- const anim=track.animate([{transform:from},{transform:dest}],{duration:step?230:150,easing:'cubic-bezier(.22,.75,.25,1)'})
+ const anim=track.animate([{transform:from},{transform:dest}],{duration:step?280:180,easing:'cubic-bezier(.22,.75,.25,1)'})
  anim.onfinish=anim.oncancel=commit
  }
  strip.addEventListener('touchstart',e=>{
