@@ -1,5 +1,12 @@
 const jstyle=document.createElement('style')
 jstyle.textContent=`
+#fridayReview,main.diary #jtools #reviewWeek{background:var(--mh-action);color:#241533;font-weight:650;border-radius:17px;min-height:44px;padding:12px 15px}
+#weekReview{overflow-wrap:anywhere;margin:14px 0}
+#weekReview strong{color:#ffcce2}
+#weekReview summary{padding:12px 0;color:#d9caff;cursor:pointer}
+#weekReview p,#weekReview small{font-size:14px;line-height:1.5;color:#d6cfe6;white-space:pre-wrap;margin:8px 0}
+#weekReview textarea{line-height:1.5;min-height:220px}
+#weekReview details{border-top:1px solid #ffffff1f}
 main.diary #hero,main.diary #week{display:none}
 main.diary #title{font:italic 36px Georgia;color:#f6dcff}
 #jtools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
@@ -99,6 +106,76 @@ function saveEntry(n,added,removed,discard=false){
  for(const r of db.notes)if(r.date===n.date)retired.add(r.id)
  commit({...shelf,journal:records,retired:[...retired]},added,removed)
 }
+
+function reviewMonday(date){
+ return offset(date,-((day(date).getDay()+6)%7))
+}
+function weekData(date,now,records,tasks){
+ const monday=reviewMonday(date),end=offset(monday,6)
+ const inside=k=>k>=monday&&k<=end&&k<=now
+ const days=records.filter(n=>inside(n.date)).sort((a,b)=>a.date.localeCompare(b.date))
+ const wins=new Set(),blocks=new Map(),focus=new Set()
+ for(const n of days){
+ for(const line of n.body.split(/\r?\n/)){
+ const m=line.match(/^\s*[-*•]?\s*(wins?|blockers?|blocked|next(?: step| week)?|focus)\s*[:–-]\s*(.+)/i)
+ if(!m)continue
+ const val=m[2].trim()
+ if(!val)continue
+ if(/^win/i.test(m[1]))wins.add(val)
+ else if(/^block/i.test(m[1])){
+ const k=val.toLowerCase().replace(/\s+/g,' ').replace(/[.!]+$/,'')
+ if(!blocks.has(k))blocks.set(k,{title:val,dates:new Set()})
+ blocks.get(k).dates.add(n.date)
+ }else focus.add(val)
+ }
+ }
+ const complete=[],pending=[]
+ for(const t of tasks){
+ const count=t.done.filter(k=>inside(k)&&!t.skip.includes(k)).length
+ if(count)complete.push(t.title+(count>1?' × '+count:''))
+ if(!t.daily&&inside(t.date)&&!t.done.includes(t.date)&&!t.skip.includes(t.date))pending.push(t.title)
+ }
+ const repeated=[...blocks.values()].filter(b=>b.dates.size>1).map(b=>b.title+' · '+b.dates.size+' days')
+ return {monday,end,days,complete,pending,repeated,suggestions:[[...new Set([...wins,...complete])],repeated,[...new Set([...focus,...pending])]]}
+}
+function weeklyReview(date){
+ if(!ready)return toast('Journal is still loading.')
+ const w=weekData(date,today(),entries(),db.tasks)
+ const id='weekly-'+w.monday
+ const saved=shelf.notes.find(n=>n.id===id)
+ const label=k=>fmt(day(k),{month:'short',day:'numeric'})
+ const title='Weekly review · '+label(w.monday)+' – '+label(w.end)+', '+day(w.end).getFullYear()
+ const names=['Wins','Recurring blockers','Next week’s focus']
+ const draft=names.map((n,i)=>n+'\n'+(w.suggestions[i].slice(0,3).map(v=>'• '+v).join('\n')||'• ')).join('\n\n')
+ const list=items=>items.map(x=>'<li>'+esc(x)+'</li>').join('')
+ const lines=w.days.map(n=>'<details><summary>'+label(n.date)+' · '+esc(n.title||'Journal')+'</summary><p>'+esc(n.body||'Media only')+'</p></details>').join('')
+ const evidence='<details><summary>Review this week’s activity</summary>'+(w.complete.length?'<b>Completed tasks</b><ul>'+list(w.complete)+'</ul>':'')+(w.pending.length?'<b>Still open</b><ul>'+list(w.pending)+'</ul>':'')+(w.repeated.length?'<b>Repeated blockers</b><ul>'+list(w.repeated)+'</ul>':'')+lines+(!lines&&!w.complete.length&&!w.pending.length?'<p>No activity recorded yet.</p>':'')+'</details>'
+ editor('Weekly review','<div id="weekReview"><strong>'+esc(title.split(' · ')[1])+'</strong><p>'+w.days.length+' journal days · '+w.complete.length+' completed tasks · '+w.repeated.length+' repeated blockers</p>'+evidence+'<label>'+(saved?'Saved review':'Your draft · edit before saving')+'<textarea name="reviewBody" rows="10" required>'+esc(saved?saved.body:draft)+'</textarea></label><small>Use “Win:”, “Blocker:” and “Next:” in your journal. Matching blockers on two or more days are highlighted. Open tasks suggest next steps.</small></div>')
+ $('#saveNote').textContent=saved?'Update review':'Save review'
+ form.onsubmit=e=>{
+ e.preventDefault()
+ const body=form.elements.reviewBody.value.trim()
+ if(!body){$('#err').textContent='Write your review first.';return}
+ const folders=[...shelf.folders]
+ let folder=folders.find(f=>f.name.toLowerCase()==='weekly reviews')
+ if(!saved&&!folder){folder={id:uid(),name:'Weekly Reviews'};folders.push(folder)}
+ const note={...(saved||{id,title,folder:folder.id,created:Date.now(),files:[]}),body,updated:Date.now()}
+ commit({...shelf,folders,notes:[note,...shelf.notes.filter(n=>n.id!==id)]})
+ }
+}
+const fridayButton=document.createElement('button')
+fridayButton.id='fridayReview';fridayButton.type='button'
+function fridayPrompt(){
+ const show=day(today()).getDay()===5&&ready&&!shelf.notes.some(n=>n.id==='weekly-'+reviewMonday(today()))
+ if(show&&!fridayButton.isConnected)$('#homeExtras')?.prepend(fridayButton)
+ if(!show)fridayButton.remove()
+}
+fridayButton.textContent='Friday · Review your week  →'
+fridayButton.onclick=()=>weeklyReview(today())
+document.addEventListener('visibilitychange',fridayPrompt)
+setInterval(fridayPrompt,60000)
+fridayPrompt()
+
 const originalRender=render
 render=function(){
  images.forEach(u=>URL.revokeObjectURL(u));images=[]
@@ -106,6 +183,7 @@ render=function(){
  const active=journal&&!inNotes
  $('main').classList.toggle('diary',active)
  originalRender()
+ fridayPrompt()
  $('#add').disabled=active&&selected>today()
  if(!active)return
  const list=$('#list')
@@ -113,10 +191,12 @@ render=function(){
  const q=$('#search').value.toLowerCase()
  const all=entries();journalCalendar(list,all)
  const records=all.filter(n=>(q||bookmarks||n.date===selected)&&(!bookmarks||n.star)&&[n.title,n.body,n.date,n.kind].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||b.added)-(a.created||a.added))
- list.insertAdjacentHTML('beforebegin','<div id=jtools><button id=jall aria-pressed="'+(!bookmarks&&!q&&selected===today())+'">Today</button><button id=jstar aria-pressed="'+bookmarks+'">★ Saved</button><button id=jimport>Import Apple ZIP</button></div>')
+ list.insertAdjacentHTML('beforebegin','<div id=jtools><button id=jall aria-pressed="'+(!bookmarks&&!q&&selected===today())+'">Today</button><button id=jstar aria-pressed="'+bookmarks+'">★ Saved</button><button id=reviewWeek>Weekly review</button><button id=jimport>Import Apple ZIP</button></div>')
  $('#jall').onclick=()=>{bookmarks=false;go(today())}
  $('#jstar').onclick=()=>{bookmarks=true;render()}
  $('#jimport').onclick=importApple
+ $('#reviewWeek').onclick=()=>weeklyReview(selected>today()?today():selected)
+ $('#reviewWeek').textContent=day(today()).getDay()===5?'Friday review':'Weekly review'
  list.innerHTML=''
  if(!q&&!bookmarks&&selected>today()){
  list.innerHTML='<div class=jintro><h2>'+journalWait(selected)+'</h2></div>'
