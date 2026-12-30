@@ -426,7 +426,10 @@ html[data-look=plum] main.home #fast #quickTask,html[data-look=plum] main #add{b
   markLook();$('#back').onclick=()=>dialog.close();dialog.showModal()
  }
 }
-</script><style>#form #downloadBackup:not([hidden]){display:block;background:var(--mh-action);padding:15px;color:#241638;font-weight:650;text-align:center;border-radius:15px}#form #backupInfo{line-height:1.6;color:#eadfff;font-size:15px}#form #restoreNow[hidden],#form #downloadBackup[hidden]{display:none}#form #restoreNow{width:100%;margin-top:12px}</style><script>
+</script><style>#form #chooseBackup{font-size:17px;font-weight:600;color:white;margin:22px 0 6px}
+#form #backupFile{display:block;min-height:52px;padding:5px;border:1px solid #c8aaff44;background:#16152d;color:#dfd8fb}
+#form #backupFile::file-selector-button{border:0;border-radius:12px;padding:13px;background:var(--mh-action);color:#21132a;font-weight:650;margin-right:10px}
+#form #downloadBackup:not([hidden]){display:block;background:var(--mh-action);padding:15px;color:#241638;font-weight:650;text-align:center;border-radius:15px}#form #backupInfo{line-height:1.6;color:#eadfff;font-size:15px}#form #restoreNow[hidden],#form #downloadBackup[hidden]{display:none}#form #restoreNow{width:100%;margin-top:12px}</style><script>
 {
 const backupKey='moonhigh.preview.v1'
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)
@@ -528,27 +531,29 @@ const button=document.createElement('button')
 button.type='button';button.textContent='Backup & Restore';$('#preferences').append(button)
 button.onclick=()=>{
  form.onsubmit=e=>e.preventDefault()
- form.innerHTML='<div class=row><h2>Backup &amp; Restore</h2><button type=button id=back>Done</button></div><p class=sub>Tasks, reminder times, folders, notes, journals and media on this device. Files are not encrypted. Keep them private.</p><button type=button class=themePick id=makeBackup>Create backup</button><a id=downloadBackup hidden>Save backup to Files</a><button class=themePick type=button id=chooseBackup>Restore from file</button><input type=file hidden id=backupFile><p id=backupInfo role=status></p><button type=button hidden class=primary id=restoreNow>Restore missing items</button>'
- const info=$('#backupInfo'),make=$('#makeBackup'),link=$('#downloadBackup'),choose=$('#chooseBackup'),pick=$('#backupFile'),restore=$('#restoreNow'),back=$('#back')
+ form.innerHTML='<div class=row><h2>Backup &amp; Restore</h2><button type=button id=back>Done</button></div><p class=sub>Tasks, reminder times, folders, notes, journals and media on this device. Files are not encrypted. Keep them private.</p><button type=button class=themePick id=makeBackup>Create backup</button><a id=downloadBackup hidden>Save backup to Files</a><label for=backupFile id=chooseBackup>Restore from file</label><small>Choose a saved .moonhigh backup from Files.</small><input type=file id=backupFile aria-label="Restore from file"><p id=backupInfo role=status></p><button type=button hidden class=primary id=restoreNow>Restore missing items</button>'
+ const info=$('#backupInfo'),make=$('#makeBackup'),link=$('#downloadBackup'),pick=$('#backupFile'),restore=$('#restoreNow'),back=$('#back')
  let url,plan
- function busy(on){make.disabled=choose.disabled=restore.disabled=back.disabled=on}
+ function busy(on){make.disabled=pick.disabled=restore.disabled=back.disabled=on}
  function reset(){restore.hidden=true;link.hidden=true;plan=null;if(url)URL.revokeObjectURL(url)}
  function error(e){info.textContent=e.message||'Unable to read backup.'}
  back.onclick=()=>dialog.close()
  dialog.addEventListener('close',reset,{once:true})
  make.onclick=async()=>{
- reset();busy(true);info.textContent='Preparing backup…'
+ reset();pick.value='';busy(true);info.textContent='Preparing backup…'
  try{
  if(!ready)throw Error('Storage is still opening. Try again in a moment.')
- const blob=await encodePack(currentPack(),readMedia)
+ const snapshot=currentPack(),blob=await encodePack(snapshot,readMedia)
  if(!info.isConnected||!dialog.open)return
  url=URL.createObjectURL(blob);link.href=url;link.download='Moonhigh-'+today()+'.moonhigh';link.hidden=false
- info.textContent='Ready. Tap Save backup to Files and keep the .moonhigh file.'
+ info.textContent=snapshot.tasks.length+' tasks, '+snapshot.folders.length+' folders, '+snapshot.notes.length+' notes, '+snapshot.journal.length+' journal days and '+validatePack(snapshot).size+' attachments. Tap Save backup to Files.'
  }catch(e){error(e)}finally{busy(false)}
  }
- choose.onclick=()=>{reset();pick.value='';pick.click()}
+ pick.onclick=()=>{pick.value='';restore.hidden=true;plan=null;info.textContent='Select your .moonhigh file to preview it.'}
+ pick.oncancel=()=>{info.textContent='No file selected. Your data is unchanged.'}
  pick.onchange=async()=>{
  const file=pick.files[0];if(!file)return
+ reset()
  busy(true);info.textContent='Checking backup…'
  try{
  if(!ready)throw Error('Storage is still opening. Try again in a moment.')
@@ -558,7 +563,8 @@ button.onclick=()=>{
  const evening=!db.evening&&nextDB.evening
  info.textContent=new Date(pack.p.created).toLocaleDateString()+' · To add: '+tasks.length+' tasks, '+folderCount+' folders, '+notes.length+' notes, '+journal.length+' journal days, '+added.size+' attachments'+(evening?' and a daily reminder at '+evening:'')+'. Existing items and journal dates stay unchanged. Notification permissions are separate.'
  restore.hidden=!(tasks.length+notes.length+journal.length+folderCount||evening)
- }catch(e){error(e)}finally{busy(false)}
+ if(restore.hidden)info.textContent='Backup verified. All items are already on this device. Nothing to restore.'
+ }catch(e){error(e)}finally{busy(false);info.scrollIntoView({block:'nearest'})}
  }
  restore.onclick=async()=>{
  if(!plan)return
