@@ -383,41 +383,47 @@ main:has(#folders:not([hidden])) #search{background:#ffffff0c;border:1px solid #
 body:has(#folders:not([hidden])) dialog{border-radius:24px;background:linear-gradient(145deg,#322749,#17172e);border:1px solid #d3b5ff44}
 body:has(#folders:not([hidden])) #saveNote{background:linear-gradient(115deg,#ffcce4,#c4aeff);color:#281639;min-height:44px}
 </style><style>
-#form .settingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 20px}
-#form .settingsGrid button{display:grid;gap:6px;padding:15px 12px;text-align:left;background:var(--mh-panel);border:var(--mh-edge);border-radius:18px;color:#fff;font-size:16px}
-#form .settingsGrid small{color:#dabfff;font-size:13px}
-#form .settingsGrid button:nth-child(even) small{color:#ffbddf}
+#drawer #settings:after{content:'⌄';margin-left:auto;color:#ffc5e3}
+#drawer #settings[aria-expanded=true]:after{transform:rotate(180deg)}
+#drawer #preferences:not([hidden]){display:grid;gap:6px;margin-left:18px;padding-left:10px;border-left:1px solid #c8aaff44}
+#drawer #preferences button{background:#c8adff0e;border:1px solid #d8beff20;font-size:15px;padding:14px 12px;gap:10px}
+#drawer #preferences svg{color:#ffbfde;width:20px;height:20px}
+#form .themePick{display:flex;align-items:center;width:100%;padding:16px;margin:10px 0;border-radius:17px;background:var(--mh-panel);color:white;border:1px solid #ffffff22}
+#form .themePick[aria-pressed=true]{border-color:#ffc4e3}
+#form .themePick[aria-pressed=true]:after{content:'✓';margin-left:auto}
+html[data-look=plum] body:has(main){--mh-panel:linear-gradient(115deg,#321b34,#1c1125);--mh-action:linear-gradient(120deg,#ffe1cd,#ffa6cb);background:radial-gradient(ellipse at top right,#49213e,transparent 56%),#100913}
+html[data-look=plum] body :is(#drawer,dialog:has(#form),main #hero,main #horizon,main #jcal){background:radial-gradient(ellipse at 90% 10%,#602d56,transparent 65%),var(--mh-panel)}
+html[data-look=plum] main :is(#week,#list .line,#fast button){background:var(--mh-panel)}
+html[data-look=plum] main.home #fast #quickTask,html[data-look=plum] main #add{background:var(--mh-action)}
 </style>
 <script>
 {
- const settingsBtn=$('#settings'),baseSettings=settingsBtn.onclick
- settingsBtn.onclick=()=>{
-  baseSettings()
-  const alertPanel=form.querySelector('section')
-  if(alertPanel){
-   const off=alertPanel.querySelector('#pushOff')
-   if(off&&localStorage.getItem('mh.push'))alertPanel.replaceChildren(off,alertPanel.querySelector('#pushState'))
-   else alertPanel.remove()
-  }
-  const date=today(),pending=available(date).filter(t=>!t.done.includes(date)).length
-  const grid=document.createElement('div')
-  grid.className='settingsGrid'
-  const items=[
-   ['Tasks',pending+' pending today',()=>{tab('tasks');go(today())}],
-   ['Journal',ready?entries().length+' days saved':'Open calendar',()=>{bookmarks=false;tab('journal');go(today())}],
-   ['Notes',ready?shelf.notes.length+' notes · '+shelf.folders.length+' folders':'View folders',()=>{filter='all';tab('files')}],
-   ['Reminders','View or edit',()=>$('#reminders').click()]
-  ]
-  for(const [label,detail,open] of items){
-   const btn=document.createElement('button')
-   btn.type='button';btn.textContent=label+' ↗'
-   const hint=document.createElement('small');hint.textContent=detail;btn.append(hint)
-   btn.onclick=()=>{dialog.close();open()}
-   grid.append(btn)
-  }
-  form.querySelector('h2').parentElement.after(grid)
-  form.querySelector('.sub')?.replaceChildren('Notes and journal entries are stored in this browser on this device.')
+ const setting=$('#settings'),drawerEl=$('#drawer'),prefs=document.createElement('div')
+ prefs.id='preferences'
+ const glyph=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+ prefs.innerHTML='<button type="button" id="pickTheme">'+glyph('M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z')+'Change theme</button><button type="button" id="openSiri">'+glyph('M12 3 2 9l10 6 10-6z M2 15l10 6 10-6')+'iPhone Shortcuts</button>'
+ setting.after(prefs)
+ setting.setAttribute('aria-controls',prefs.id)
+ function expand(on){prefs.hidden=!on;setting.setAttribute('aria-expanded',String(on))}
+ expand(false)
+ setting.onclick=null
+ drawerEl.addEventListener('click',e=>{
+  if(!setting.contains(e.target))return
+  e.preventDefault();e.stopPropagation()
+  expand(prefs.hidden)
+  if(!prefs.hidden)prefs.scrollIntoView({block:'nearest'})
+ },true)
+ drawerEl.addEventListener('close',()=>expand(false))
+ $('#openSiri').onclick=()=>$('#bridge').click()
+ const root=document.documentElement,lookKey='moonhigh.look'
+ try{if(localStorage.getItem(lookKey)==='plum')root.dataset.look='plum'}catch{}
+ $('#pickTheme').onclick=()=>{
+  form.onsubmit=e=>e.preventDefault()
+  form.innerHTML='<div class=row><h2>Change theme</h2><button id=back type=button>Done</button></div><button class=themePick type=button data-look=midnight>Midnight</button><button class=themePick type=button data-look=plum>Plum</button>'
+  const choices=form.querySelectorAll('.themePick')
+  function markLook(){for(const b of choices)b.setAttribute('aria-pressed',String(b.dataset.look===(root.dataset.look||'midnight')))}
+  for(const b of choices)b.onclick=()=>{root.dataset.look=b.dataset.look;markLook();try{localStorage.setItem(lookKey,b.dataset.look)}catch{toast('Theme changed for this session')}}
+  markLook();$('#back').onclick=()=>dialog.close();dialog.showModal()
  }
 }
 </script></html>
-
